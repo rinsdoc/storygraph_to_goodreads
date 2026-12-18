@@ -23,7 +23,7 @@ No account, no install, no server: **every file is processed in your browser and
 ## How to migrate your library
 
 1. **Export from StoryGraph.** In your StoryGraph account, go to [Manage Data](https://app.thestorygraph.com/user-export) and download the CSV export.
-2. **Convert it.** [Open the app](https://rinsdoc.github.io/storygraph_to_goodreads/), choose **Convert**, load the CSV, pick one file or several smaller ones, and press *Convert*.
+2. **Convert it.** [Open the app](https://rinsdoc.github.io/storygraph_to_goodreads/), choose **Convert**, load the CSV, pick one file or several smaller ones, decide whether to keep half stars, and press *Convert*.
 3. **Download the result.** You get `goodreads_import.csv`, or numbered parts if you chose several files.
 4. **Import into Goodreads** at [goodreads.com/review/import](https://www.goodreads.com/review/import).
 
@@ -56,14 +56,14 @@ Each tool works the same way, one screen at a time: pick the file, choose the op
 | `Read Status` | `Exclusive Shelf`, `Bookshelves` | `read` and `currently-reading` keep their shelf; anything else goes to `to-read` |
 | `Date Added` | `Date Added` | Today's date if missing or unreadable |
 | `Last Date Read` | `Date Read` | Only for books on the `read` shelf; today's date if missing |
-| `Star Rating` | `My Rating` | Rounded down to whole stars (`3.75` → `3`), since Goodreads ratings are whole stars |
+| `Star Rating` | `My Rating` | Keeps half and quarter stars (`3.75` → `3.75`), which Goodreads supports since October 2026: snapped to the nearest quarter, between 0.25 and 5. Optionally rounded down to whole stars (`3.75` → `3`, never below `1`) |
 | `ISBN/UID` | `ISBN` or `ISBN13` | Chosen by length (10 or 13 digits); other IDs, such as ASINs, are left out |
 | `Format` | `Binding` | As is |
 | `Review` | `My Review` | As is |
 | `Read Count` | `Read Count` | Whole, non-negative number |
 | `Owned?` | `Owned Copies` | `yes`, `true`, `y` or `1` → `1`; anything else → `0` |
 
-Dates are read as `YYYY-MM-DD`, `YYYY/MM/DD`, `DD/MM/YYYY` or `Month D, YYYY`, and written in the `YYYY/MM/DD` format Goodreads expects.
+Dates are read as `YYYY-MM-DD`, `YYYY/MM/DD`, `DD/MM/YYYY` or `Month D, YYYY`, and written in the `YYYY/MM/DD` format Goodreads expects. Partial dates (`YYYY/MM`, `Month YYYY` or just `YYYY`) become the first day of that month or year. Slash dates are read day first, unless only month first makes sense (`03/25/2026`). Dates that do not exist, such as `2026/13/01`, count as missing.
 
 ## Questions
 

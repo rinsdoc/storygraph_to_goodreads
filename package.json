@@ -5,9 +5,11 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build",
-    "watch": "ng build --watch --configuration development"
+    "watch": "ng build --watch --configuration development",
+    "test": "node --test \"tests/**/*.test.ts\""
   },
   "private": true,
+  "type": "module",
   "packageManager": "npm@11.2.0",
   "dependencies": {
     "@angular/common": "^21.2.0",

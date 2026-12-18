@@ -205,6 +205,35 @@
                       </label>
                     }
                   </fieldset>
+                  <fieldset class="choices" (change)="nextPenCircle($event)">
+                    <legend class="choices-legend">
+                      {{ 'convert.ratings.legend' | translate }}
+                    </legend>
+                    <label class="choice">
+                      <input
+                        type="radio"
+                        name="convertRatings"
+                        [checked]="!convertWholeStars()"
+                        (change)="convertWholeStars.set(false); clearResult('convert')"
+                      />
+                      <span class="choice-text"
+                        >{{ 'convert.ratings.quarters' | translate }}
+                        <ng-container *ngTemplateOutlet="penCircle" />
+                      </span>
+                    </label>
+                    <label class="choice">
+                      <input
+                        type="radio"
+                        name="convertRatings"
+                        [checked]="convertWholeStars()"
+                        (change)="convertWholeStars.set(true); clearResult('convert')"
+                      />
+                      <span class="choice-text"
+                        >{{ 'convert.ratings.whole' | translate }}
+                        <ng-container *ngTemplateOutlet="penCircle" />
+                      </span>
+                    </label>
+                  </fieldset>
                   <button type="button" class="primary" (click)="runConvert()">
                     {{ 'convert.button' | translate }}
                   </button>

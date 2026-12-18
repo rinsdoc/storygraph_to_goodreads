@@ -23,7 +23,7 @@ Sin cuentas, sin instalar nada y sin servidor: **todos los archivos se procesan 
 ## Cómo migrar tu biblioteca
 
 1. **Exporta desde StoryGraph.** En tu cuenta de StoryGraph, ve a [Manage Data](https://app.thestorygraph.com/user-export) y descarga la exportación CSV.
-2. **Conviértela.** [Abre la app](https://rinsdoc.github.io/storygraph_to_goodreads/), elige **Convertir**, carga el CSV, decide si quieres un archivo o varios más pequeños y pulsa *Convertir*.
+2. **Conviértela.** [Abre la app](https://rinsdoc.github.io/storygraph_to_goodreads/), elige **Convertir**, carga el CSV, decide si quieres un archivo o varios más pequeños, y si mantienes las medias estrellas, y pulsa *Convertir*.
 3. **Descarga el resultado.** Obtienes `goodreads_import.csv`, o varias partes numeradas si elegiste varios archivos.
 4. **Impórtalo en Goodreads** en [goodreads.com/review/import](https://www.goodreads.com/review/import).
 
@@ -56,14 +56,14 @@ Todas funcionan igual, una pantalla cada vez: eliges el archivo, decides las opc
 | `Read Status` | `Exclusive Shelf`, `Bookshelves` | `read` y `currently-reading` mantienen su estantería; lo demás va a `to-read` |
 | `Date Added` | `Date Added` | La fecha de hoy si falta o no se puede leer |
 | `Last Date Read` | `Date Read` | Solo para libros en la estantería `read`; la fecha de hoy si falta |
-| `Star Rating` | `My Rating` | Redondeada hacia abajo a estrellas enteras (`3.75` → `3`), porque en Goodreads las valoraciones son de estrellas enteras |
+| `Star Rating` | `My Rating` | Mantiene medias estrellas y cuartos (`3.75` → `3.75`), que Goodreads admite desde octubre de 2026: se ajusta al cuarto más cercano, entre 0.25 y 5. Opcionalmente, se redondea hacia abajo a estrellas enteras (`3.75` → `3`, nunca por debajo de `1`) |
 | `ISBN/UID` | `ISBN` o `ISBN13` | Según la longitud (10 o 13 dígitos); otros identificadores, como los ASIN, se descartan |
 | `Format` | `Binding` | Tal cual |
 | `Review` | `My Review` | Tal cual |
 | `Read Count` | `Read Count` | Número entero no negativo |
 | `Owned?` | `Owned Copies` | `yes`, `true`, `y` o `1` → `1`; cualquier otra cosa → `0` |
 
-Las fechas se leen en `YYYY-MM-DD`, `YYYY/MM/DD`, `DD/MM/YYYY` o `Month D, YYYY`, y se escriben en el formato `YYYY/MM/DD` que espera Goodreads.
+Las fechas se leen en `YYYY-MM-DD`, `YYYY/MM/DD`, `DD/MM/YYYY` o `Month D, YYYY`, y se escriben en el formato `YYYY/MM/DD` que espera Goodreads. Las fechas incompletas (`YYYY/MM`, `Month YYYY` o solo `YYYY`) pasan al primer día de ese mes o año. Las fechas con barras se leen con el día primero, salvo que solo tenga sentido con el mes primero (`03/25/2026`). Las fechas que no existen, como `2026/13/01`, cuentan como ausentes.
 
 ## Preguntas
 

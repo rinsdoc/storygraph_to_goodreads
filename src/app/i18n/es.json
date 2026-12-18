@@ -56,8 +56,8 @@
         "short": "Archivo"
       },
       "1": {
-        "title": "¿Un archivo o varios?",
-        "text": "Si tu biblioteca es grande, puede ser más cómodo importarla por partes.",
+        "title": "¿Cómo lo quieres?",
+        "text": "Si tu biblioteca es grande, puede ser más cómodo importarla por partes. Goodreads admite medias estrellas y cuartos desde octubre de 2026.",
         "short": "Opciones"
       },
       "2": {
@@ -67,6 +67,11 @@
     },
     "single": "Un solo archivo",
     "multiple": "Varios archivos más pequeños",
+    "ratings": {
+      "legend": "Valoraciones",
+      "quarters": "Con medias estrellas",
+      "whole": "Solo estrellas enteras"
+    },
     "button": "Convertir",
     "notePrefix": "Ahora impórtalo en"
   },
