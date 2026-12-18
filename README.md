@@ -23,7 +23,7 @@ No account, no install, no server: **every file is processed in your browser and
 ## How to migrate your library
 
 1. **Export from StoryGraph.** In your StoryGraph account, go to [Manage Data](https://app.thestorygraph.com/user-export) and download the CSV export.
-2. **Convert it.** [Open the app](https://rinsdoc.github.io/storygraph_to_goodreads/), choose **Convert**, load the CSV, pick one file or several smaller ones, decide whether to keep half stars, and press *Convert*.
+2. **Convert it.** [Open the app](https://rinsdoc.github.io/storygraph_to_goodreads/), choose **Convert**, load the CSV, pick one file or several smaller ones, decide whether to keep half stars, and press _Convert_.
 3. **Download the result.** You get `goodreads_import.csv`, or numbered parts if you chose several files.
 4. **Import into Goodreads** at [goodreads.com/review/import](https://www.goodreads.com/review/import).
 
@@ -31,12 +31,12 @@ Already migrated once? Next time, run **Compare** with your new StoryGraph expor
 
 ## The four tools
 
-| Tool | What it does |
-| --- | --- |
-| **Convert** | Turns a StoryGraph export into the Goodreads import format: shelves, dates, ratings, ISBN and reviews included. It can also split the result into smaller files. |
-| **Compare** | Keeps only the books from a new file that are *not* in your existing library, matching by ISBN, or by title and author. Works with StoryGraph and Goodreads exports alike. |
-| **Split** | Cuts a large CSV into parts of a fixed size, or into one file per reading status (`read`, `to-read`, `currently-reading`…). |
-| **By year** | Creates one file per year of your library, or only the file for the year you choose. |
+| Tool        | What it does                                                                                                                                                               |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Convert** | Turns a StoryGraph export into the Goodreads import format: shelves, dates, ratings, ISBN and reviews included. It can also split the result into smaller files.           |
+| **Compare** | Keeps only the books from a new file that are _not_ in your existing library, matching by ISBN, or by title and author. Works with StoryGraph and Goodreads exports alike. |
+| **Split**   | Cuts a large CSV into parts of a fixed size, or into one file per reading status (`read`, `to-read`, `currently-reading`…).                                                |
+| **By year** | Creates one file per year of your library, or only the file for the year you choose.                                                                                       |
 
 Each tool works the same way, one screen at a time: pick the file, choose the options, download the result.
 
@@ -49,19 +49,19 @@ Each tool works the same way, one screen at a time: pick the file, choose the op
 
 ## What gets converted
 
-| StoryGraph column | Goodreads column | Notes |
-| --- | --- | --- |
-| `Title` | `Title` | As is |
-| `Authors` | `Author`, `Author l-f` | The *last name, first names* form uses the last word as the surname |
-| `Read Status` | `Exclusive Shelf`, `Bookshelves` | `read` and `currently-reading` keep their shelf; anything else goes to `to-read` |
-| `Date Added` | `Date Added` | Today's date if missing or unreadable |
-| `Last Date Read` | `Date Read` | Only for books on the `read` shelf; today's date if missing |
-| `Star Rating` | `My Rating` | Keeps half and quarter stars (`3.75` → `3.75`), which Goodreads supports since October 2026: snapped to the nearest quarter, between 0.25 and 5. Optionally rounded down to whole stars (`3.75` → `3`, never below `1`) |
-| `ISBN/UID` | `ISBN` or `ISBN13` | Chosen by length (10 or 13 digits); other IDs, such as ASINs, are left out |
-| `Format` | `Binding` | As is |
-| `Review` | `My Review` | As is |
-| `Read Count` | `Read Count` | Whole, non-negative number |
-| `Owned?` | `Owned Copies` | `yes`, `true`, `y` or `1` → `1`; anything else → `0` |
+| StoryGraph column | Goodreads column                 | Notes                                                                                                                                                                                                                   |
+| ----------------- | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Title`           | `Title`                          | As is                                                                                                                                                                                                                   |
+| `Authors`         | `Author`, `Author l-f`           | The _last name, first names_ form uses the last word as the surname                                                                                                                                                     |
+| `Read Status`     | `Exclusive Shelf`, `Bookshelves` | `read` and `currently-reading` keep their shelf; anything else goes to `to-read`                                                                                                                                        |
+| `Date Added`      | `Date Added`                     | Today's date if missing or unreadable                                                                                                                                                                                   |
+| `Last Date Read`  | `Date Read`                      | Only for books on the `read` shelf; today's date if missing                                                                                                                                                             |
+| `Star Rating`     | `My Rating`                      | Keeps half and quarter stars (`3.75` → `3.75`), which Goodreads supports since October 2026: snapped to the nearest quarter, between 0.25 and 5. Optionally rounded down to whole stars (`3.75` → `3`, never below `1`) |
+| `ISBN/UID`        | `ISBN` or `ISBN13`               | Chosen by length (10 or 13 digits); other IDs, such as ASINs, are left out                                                                                                                                              |
+| `Format`          | `Binding`                        | As is                                                                                                                                                                                                                   |
+| `Review`          | `My Review`                      | As is                                                                                                                                                                                                                   |
+| `Read Count`      | `Read Count`                     | Whole, non-negative number                                                                                                                                                                                              |
+| `Owned?`          | `Owned Copies`                   | `yes`, `true`, `y` or `1` → `1`; anything else → `0`                                                                                                                                                                    |
 
 Dates are read as `YYYY-MM-DD`, `YYYY/MM/DD`, `DD/MM/YYYY` or `Month D, YYYY`, and written in the `YYYY/MM/DD` format Goodreads expects. Partial dates (`YYYY/MM`, `Month YYYY` or just `YYYY`) become the first day of that month or year. Slash dates are read day first, unless only month first makes sense (`03/25/2026`). Dates that do not exist, such as `2026/13/01`, count as missing.
 
@@ -74,7 +74,7 @@ No. Your files are opened, converted and saved by your own browser: **they are n
 StoryGraph had no read date for them, so the conversion fills in the day you convert to keep them on the `read` shelf with a date. You can edit it in Goodreads afterwards.
 
 **Goodreads has trouble with my large file.**
-Split it and import the parts one by one: choose *Several smaller files* in **Convert**, or use **Split** on a file you already have.
+Split it and import the parts one by one: choose _Several smaller files_ in **Convert**, or use **Split** on a file you already have.
 
 **How do I avoid duplicates when I migrate again?**
 Use **Compare** with your new StoryGraph export as the new file and your Goodreads export as your current library. You get a CSV with only the missing books, ready to convert.

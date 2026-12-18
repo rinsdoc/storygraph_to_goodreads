@@ -19,12 +19,12 @@ Después abre <http://localhost:4200>.
 
 ## Scripts
 
-| Comando | Descripción |
-| --- | --- |
-| `npm start` | Servidor de desarrollo con recarga en caliente en `localhost:4200` |
-| `npm run build` | Build de producción en `dist/storygraph-converter/browser/` |
-| `npm run watch` | Build de desarrollo en modo watch |
-| `npm test` | Tests unitarios de la lógica de conversión (`tests/`), con el test runner de Node |
+| Comando         | Descripción                                                                       |
+| --------------- | --------------------------------------------------------------------------------- |
+| `npm start`     | Servidor de desarrollo con recarga en caliente en `localhost:4200`                |
+| `npm run build` | Build de producción en `dist/storygraph-converter/browser/`                       |
+| `npm run watch` | Build de desarrollo en modo watch                                                 |
+| `npm test`      | Tests unitarios de la lógica de conversión (`tests/`), con el test runner de Node |
 
 ## Estructura del proyecto
 
@@ -52,7 +52,7 @@ La interfaz usa [`@ngx-translate/core`](https://github.com/ngx-translate/core) c
 
 ## Despliegue
 
-[`deploy.yml`](.github/workflows/deploy.yml) compila la app y la publica en GitHub Pages en cada push a `main`; también se puede lanzar a mano desde la pestaña *Actions*. La ruta base sale del nombre del repositorio, así que en un fork basta con activar Pages con *GitHub Actions* como origen en *Settings → Pages*.
+[`deploy.yml`](.github/workflows/deploy.yml) compila la app y la publica en GitHub Pages en cada push a `main`; también se puede lanzar a mano desde la pestaña _Actions_. La ruta base sale del nombre del repositorio, así que en un fork basta con activar Pages con _GitHub Actions_ como origen en _Settings → Pages_.
 
 ## Tecnologías
 

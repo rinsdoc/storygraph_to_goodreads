@@ -19,12 +19,12 @@ Then open <http://localhost:4200>.
 
 ## Scripts
 
-| Command | Description |
-| --- | --- |
-| `npm start` | Development server with live reload at `localhost:4200` |
-| `npm run build` | Production build into `dist/storygraph-converter/browser/` |
-| `npm run watch` | Development build in watch mode |
-| `npm test` | Unit tests of the conversion logic (`tests/`), with Node's built-in test runner |
+| Command         | Description                                                                     |
+| --------------- | ------------------------------------------------------------------------------- |
+| `npm start`     | Development server with live reload at `localhost:4200`                         |
+| `npm run build` | Production build into `dist/storygraph-converter/browser/`                      |
+| `npm run watch` | Development build in watch mode                                                 |
+| `npm test`      | Unit tests of the conversion logic (`tests/`), with Node's built-in test runner |
 
 ## Project structure
 
@@ -52,7 +52,7 @@ The UI uses [`@ngx-translate/core`](https://github.com/ngx-translate/core) with 
 
 ## Deployment
 
-[`deploy.yml`](.github/workflows/deploy.yml) builds the app and publishes it on GitHub Pages on every push to `main`; it can also be run by hand from the *Actions* tab. The base path comes from the repository name, so a fork only needs to enable Pages with *GitHub Actions* as the source in *Settings → Pages*.
+[`deploy.yml`](.github/workflows/deploy.yml) builds the app and publishes it on GitHub Pages on every push to `main`; it can also be run by hand from the _Actions_ tab. The base path comes from the repository name, so a fork only needs to enable Pages with _GitHub Actions_ as the source in _Settings → Pages_.
 
 ## Tech stack
 

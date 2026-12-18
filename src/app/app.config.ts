@@ -2,5 +2,8 @@ import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/
 import { provideTranslateService } from '@ngx-translate/core';
 
 export const appConfig: ApplicationConfig = {
-  providers: [provideBrowserGlobalErrorListeners(), provideTranslateService({ fallbackLang: 'es' })],
+  providers: [
+    provideBrowserGlobalErrorListeners(),
+    provideTranslateService({ fallbackLang: 'es' }),
+  ],
 };

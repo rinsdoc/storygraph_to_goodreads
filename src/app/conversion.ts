@@ -34,8 +34,18 @@ export const GOODREADS_HEADERS = [
 ];
 
 const MONTHS: Record<string, number> = {
-  january: 1, february: 2, march: 3, april: 4, may: 5, june: 6,
-  july: 7, august: 8, september: 9, october: 10, november: 11, december: 12,
+  january: 1,
+  february: 2,
+  march: 3,
+  april: 4,
+  may: 5,
+  june: 6,
+  july: 7,
+  august: 8,
+  september: 9,
+  october: 10,
+  november: 11,
+  december: 12,
 };
 
 function pad(n: number): string {
@@ -192,7 +202,9 @@ export function storygraphToGoodreads(
     gr['My Review'] = sgRow['Review'] ?? '';
 
     const readCount = parseFloat(sgRow['Read Count'] ?? '0');
-    gr['Read Count'] = Number.isFinite(readCount) ? String(Math.max(0, Math.trunc(readCount))) : '0';
+    gr['Read Count'] = Number.isFinite(readCount)
+      ? String(Math.max(0, Math.trunc(readCount)))
+      : '0';
 
     const owned = (sgRow['Owned?'] ?? '').toLowerCase();
     gr['Owned Copies'] = ['yes', 'true', 'y', '1'].includes(owned) ? '1' : '0';

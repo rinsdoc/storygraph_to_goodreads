@@ -23,7 +23,7 @@ Sin cuentas, sin instalar nada y sin servidor: **todos los archivos se procesan 
 ## Cómo migrar tu biblioteca
 
 1. **Exporta desde StoryGraph.** En tu cuenta de StoryGraph, ve a [Manage Data](https://app.thestorygraph.com/user-export) y descarga la exportación CSV.
-2. **Conviértela.** [Abre la app](https://rinsdoc.github.io/storygraph_to_goodreads/), elige **Convertir**, carga el CSV, decide si quieres un archivo o varios más pequeños, y si mantienes las medias estrellas, y pulsa *Convertir*.
+2. **Conviértela.** [Abre la app](https://rinsdoc.github.io/storygraph_to_goodreads/), elige **Convertir**, carga el CSV, decide si quieres un archivo o varios más pequeños, y si mantienes las medias estrellas, y pulsa _Convertir_.
 3. **Descarga el resultado.** Obtienes `goodreads_import.csv`, o varias partes numeradas si elegiste varios archivos.
 4. **Impórtalo en Goodreads** en [goodreads.com/review/import](https://www.goodreads.com/review/import).
 
@@ -31,12 +31,12 @@ Sin cuentas, sin instalar nada y sin servidor: **todos los archivos se procesan 
 
 ## Las cuatro herramientas
 
-| Herramienta | Qué hace |
-| --- | --- |
+| Herramienta   | Qué hace                                                                                                                                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Convertir** | Pasa una exportación de StoryGraph al formato de importación de Goodreads: estanterías, fechas, valoraciones, ISBN y reseñas incluidas. También puede dividir el resultado en archivos más pequeños. |
-| **Comparar** | Se queda solo con los libros de un archivo nuevo que *no* están en tu biblioteca actual, comparando por ISBN, o por título y autor. Funciona igual con exportaciones de StoryGraph y de Goodreads. |
-| **Dividir** | Corta un CSV grande en partes de tamaño fijo, o en un archivo por estado de lectura (`read`, `to-read`, `currently-reading`…). |
-| **Por año** | Crea un archivo por cada año de tu biblioteca, o solo el del año que elijas. |
+| **Comparar**  | Se queda solo con los libros de un archivo nuevo que _no_ están en tu biblioteca actual, comparando por ISBN, o por título y autor. Funciona igual con exportaciones de StoryGraph y de Goodreads.   |
+| **Dividir**   | Corta un CSV grande en partes de tamaño fijo, o en un archivo por estado de lectura (`read`, `to-read`, `currently-reading`…).                                                                       |
+| **Por año**   | Crea un archivo por cada año de tu biblioteca, o solo el del año que elijas.                                                                                                                         |
 
 Todas funcionan igual, una pantalla cada vez: eliges el archivo, decides las opciones y descargas el resultado.
 
@@ -49,19 +49,19 @@ Todas funcionan igual, una pantalla cada vez: eliges el archivo, decides las opc
 
 ## Qué se convierte
 
-| Columna de StoryGraph | Columna de Goodreads | Notas |
-| --- | --- | --- |
-| `Title` | `Title` | Tal cual |
-| `Authors` | `Author`, `Author l-f` | La forma *apellido, nombre* toma la última palabra como apellido |
-| `Read Status` | `Exclusive Shelf`, `Bookshelves` | `read` y `currently-reading` mantienen su estantería; lo demás va a `to-read` |
-| `Date Added` | `Date Added` | La fecha de hoy si falta o no se puede leer |
-| `Last Date Read` | `Date Read` | Solo para libros en la estantería `read`; la fecha de hoy si falta |
-| `Star Rating` | `My Rating` | Mantiene medias estrellas y cuartos (`3.75` → `3.75`), que Goodreads admite desde octubre de 2026: se ajusta al cuarto más cercano, entre 0.25 y 5. Opcionalmente, se redondea hacia abajo a estrellas enteras (`3.75` → `3`, nunca por debajo de `1`) |
-| `ISBN/UID` | `ISBN` o `ISBN13` | Según la longitud (10 o 13 dígitos); otros identificadores, como los ASIN, se descartan |
-| `Format` | `Binding` | Tal cual |
-| `Review` | `My Review` | Tal cual |
-| `Read Count` | `Read Count` | Número entero no negativo |
-| `Owned?` | `Owned Copies` | `yes`, `true`, `y` o `1` → `1`; cualquier otra cosa → `0` |
+| Columna de StoryGraph | Columna de Goodreads             | Notas                                                                                                                                                                                                                                                  |
+| --------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Title`               | `Title`                          | Tal cual                                                                                                                                                                                                                                               |
+| `Authors`             | `Author`, `Author l-f`           | La forma _apellido, nombre_ toma la última palabra como apellido                                                                                                                                                                                       |
+| `Read Status`         | `Exclusive Shelf`, `Bookshelves` | `read` y `currently-reading` mantienen su estantería; lo demás va a `to-read`                                                                                                                                                                          |
+| `Date Added`          | `Date Added`                     | La fecha de hoy si falta o no se puede leer                                                                                                                                                                                                            |
+| `Last Date Read`      | `Date Read`                      | Solo para libros en la estantería `read`; la fecha de hoy si falta                                                                                                                                                                                     |
+| `Star Rating`         | `My Rating`                      | Mantiene medias estrellas y cuartos (`3.75` → `3.75`), que Goodreads admite desde octubre de 2026: se ajusta al cuarto más cercano, entre 0.25 y 5. Opcionalmente, se redondea hacia abajo a estrellas enteras (`3.75` → `3`, nunca por debajo de `1`) |
+| `ISBN/UID`            | `ISBN` o `ISBN13`                | Según la longitud (10 o 13 dígitos); otros identificadores, como los ASIN, se descartan                                                                                                                                                                |
+| `Format`              | `Binding`                        | Tal cual                                                                                                                                                                                                                                               |
+| `Review`              | `My Review`                      | Tal cual                                                                                                                                                                                                                                               |
+| `Read Count`          | `Read Count`                     | Número entero no negativo                                                                                                                                                                                                                              |
+| `Owned?`              | `Owned Copies`                   | `yes`, `true`, `y` o `1` → `1`; cualquier otra cosa → `0`                                                                                                                                                                                              |
 
 Las fechas se leen en `YYYY-MM-DD`, `YYYY/MM/DD`, `DD/MM/YYYY` o `Month D, YYYY`, y se escriben en el formato `YYYY/MM/DD` que espera Goodreads. Las fechas incompletas (`YYYY/MM`, `Month YYYY` o solo `YYYY`) pasan al primer día de ese mes o año. Las fechas con barras se leen con el día primero, salvo que solo tenga sentido con el mes primero (`03/25/2026`). Las fechas que no existen, como `2026/13/01`, cuentan como ausentes.
 
@@ -74,7 +74,7 @@ No. Tus archivos los abre, convierte y guarda tu propio navegador: **nunca se en
 StoryGraph no tenía fecha de lectura para ellos, así que la conversión pone el día en que conviertes para que sigan en la estantería `read` con una fecha. Puedes cambiarla después en Goodreads.
 
 **Goodreads tiene problemas con mi archivo grande.**
-Divídelo e importa las partes una a una: elige *Varios archivos más pequeños* en **Convertir**, o usa **Dividir** con un archivo que ya tengas.
+Divídelo e importa las partes una a una: elige _Varios archivos más pequeños_ en **Convertir**, o usa **Dividir** con un archivo que ya tengas.
 
 **¿Cómo evito duplicados si vuelvo a migrar?**
 Usa **Comparar** con tu nueva exportación de StoryGraph como archivo nuevo y tu exportación de Goodreads como biblioteca actual. Obtienes un CSV solo con los libros que faltan, listo para convertir.
