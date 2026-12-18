@@ -19,12 +19,15 @@ Then open <http://localhost:4200>.
 
 ## Scripts
 
-| Command         | Description                                                                     |
-| --------------- | ------------------------------------------------------------------------------- |
-| `npm start`     | Development server with live reload at `localhost:4200`                         |
-| `npm run build` | Production build into `dist/storygraph-converter/browser/`                      |
-| `npm run watch` | Development build in watch mode                                                 |
-| `npm test`      | Unit tests of the conversion logic (`tests/`), with Node's built-in test runner |
+| Command                 | Description                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------- |
+| `npm start`             | Development server with live reload at `localhost:4200`                         |
+| `npm run build`         | Production build into `dist/storygraph-converter/browser/`                      |
+| `npm run watch`         | Development build in watch mode                                                 |
+| `npm test`              | Unit tests of the conversion logic (`tests/`), with Node's built-in test runner |
+| `npm run test:coverage` | Same tests, with a coverage report of `src/`                                    |
+| `npm run format`        | Formats the whole repo with Prettier                                            |
+| `npm run format:check`  | Checks the formatting without changing files                                    |
 
 ## Project structure
 
