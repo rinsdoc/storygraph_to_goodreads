@@ -24,6 +24,7 @@ Then open <http://localhost:4200>.
 | `npm start` | Development server with live reload at `localhost:4200` |
 | `npm run build` | Production build into `dist/storygraph-converter/browser/` |
 | `npm run watch` | Development build in watch mode |
+| `npm test` | Unit tests of the conversion logic (`tests/`), with Node's built-in test runner |
 
 ## Project structure
 

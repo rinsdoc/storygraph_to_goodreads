@@ -3,7 +3,7 @@
  * storygraph_to_goodreads.py, compare_csv.py, split.py and year_splitter.py.
  */
 
-import { CsvData, Row } from './csv';
+import type { CsvData, Row } from './csv';
 
 /** Exact headers of the Goodreads import format. */
 export const GOODREADS_HEADERS = [
@@ -42,7 +42,23 @@ function pad(n: number): string {
   return String(n).padStart(2, '0');
 }
 
-/** Converts a StoryGraph date to the Goodreads YYYY/MM/DD format. */
+/** Formats a date as YYYY/MM/DD, or returns '' if it does not exist (e.g. 2026/02/30). */
+function formatDate(year: number, month: number, day: number): string {
+  if (month < 1 || month > 12 || day < 1) {
+    return '';
+  }
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+  if (day > daysInMonth) {
+    return '';
+  }
+  return `${year}/${pad(month)}/${pad(day)}`;
+}
+
+/**
+ * Converts a StoryGraph date to the Goodreads YYYY/MM/DD format, or returns ''
+ * when it cannot be read or does not exist. Partial dates (year/month or just
+ * the year) become the first day of that month or year.
+ */
 export function convertDate(dateStr: string): string {
   const s = dateStr.trim();
   if (!s) {
@@ -51,23 +67,59 @@ export function convertDate(dateStr: string): string {
 
   let m = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
   if (m) {
-    return `${m[1]}/${pad(+m[2])}/${pad(+m[3])}`;
+    return formatDate(+m[1], +m[2], +m[3]);
   }
 
+  // StoryGraph may store partial reading dates (year/month or just year).
+  m = s.match(/^(\d{4})[-/](\d{1,2})$/);
+  if (m) {
+    return formatDate(+m[1], +m[2], 1);
+  }
+  m = s.match(/^(\d{4})$/);
+  if (m) {
+    return formatDate(+m[1], 1, 1);
+  }
+
+  // Day and month order: DD/MM/YYYY unless only MM/DD/YYYY makes sense.
   m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
   if (m) {
-    return `${m[3]}/${pad(+m[2])}/${pad(+m[1])}`;
+    const [first, second, year] = [+m[1], +m[2], +m[3]];
+    const isMonthFirst = first <= 12 && second > 12;
+    return isMonthFirst ? formatDate(year, first, second) : formatDate(year, second, first);
   }
 
   m = s.match(/^([A-Za-z]+) (\d{1,2}), (\d{4})$/);
   if (m) {
     const month = MONTHS[m[1].toLowerCase()];
-    if (month) {
-      return `${m[3]}/${pad(month)}/${pad(+m[2])}`;
-    }
+    return month ? formatDate(+m[3], month, +m[2]) : '';
+  }
+
+  m = s.match(/^([A-Za-z]+) (\d{4})$/);
+  if (m) {
+    const month = MONTHS[m[1].toLowerCase()];
+    return month ? formatDate(+m[2], month, 1) : '';
   }
 
   return '';
+}
+
+/**
+ * Converts a StoryGraph star rating to Goodreads. Since October 2026 Goodreads
+ * supports half and quarter stars, so by default the rating keeps its quarter
+ * steps (`3.75` stays `3.75`), clamped to 0.25-5. With `wholeStars`, it is
+ * rounded down to whole stars as before (`3.75` → `3`, but never below 1).
+ * Whole ratings are written without decimals (`4`); '0' means unrated.
+ */
+export function convertRating(ratingStr: string, wholeStars = false): string {
+  const rating = parseFloat(ratingStr.trim().split(' ')[0].replace(',', '.'));
+  if (!Number.isFinite(rating) || rating <= 0) {
+    return '0';
+  }
+  const capped = Math.min(5, rating);
+  if (wholeStars) {
+    return String(Math.max(1, Math.trunc(capped)));
+  }
+  return String(Math.max(0.25, Math.round(capped * 4) / 4));
 }
 
 function todayGoodreads(): string {
@@ -80,7 +132,15 @@ export interface ConversionResult {
   counts: Record<string, number>;
 }
 
-export function storygraphToGoodreads(sg: CsvData): ConversionResult {
+export interface ConversionOptions {
+  /** Round ratings down to whole stars instead of keeping half and quarter stars. */
+  wholeStars?: boolean;
+}
+
+export function storygraphToGoodreads(
+  sg: CsvData,
+  options: ConversionOptions = {},
+): ConversionResult {
   const counts: Record<string, number> = {};
   const fallbackDate = todayGoodreads();
 
@@ -119,8 +179,7 @@ export function storygraphToGoodreads(sg: CsvData): ConversionResult {
       gr['Date Read'] = dateRead || fallbackDate;
     }
 
-    const rating = parseFloat((sgRow['Star Rating'] ?? '').split(' ')[0]);
-    gr['My Rating'] = Number.isFinite(rating) ? String(Math.trunc(rating)) : '0';
+    gr['My Rating'] = convertRating(sgRow['Star Rating'] ?? '', options.wholeStars);
 
     const isbnDigits = (sgRow['ISBN/UID'] ?? '').replace(/\D/g, '');
     if (isbnDigits.length === 13) {

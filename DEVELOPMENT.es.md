@@ -24,6 +24,7 @@ Después abre <http://localhost:4200>.
 | `npm start` | Servidor de desarrollo con recarga en caliente en `localhost:4200` |
 | `npm run build` | Build de producción en `dist/storygraph-converter/browser/` |
 | `npm run watch` | Build de desarrollo en modo watch |
+| `npm test` | Tests unitarios de la lógica de conversión (`tests/`), con el test runner de Node |
 
 ## Estructura del proyecto
 

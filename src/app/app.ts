@@ -155,6 +155,7 @@ export class App {
   protected readonly convertFile = signal<LoadedFile | null>(null);
   protected readonly convertSplit = signal(false);
   protected readonly convertChunkSize = signal(100);
+  protected readonly convertWholeStars = signal(false);
   protected readonly convertCounts = signal<[string, number][] | null>(null);
   protected readonly convertOutputs = signal<OutputFile[]>([]);
 
@@ -348,7 +349,9 @@ export class App {
     }
     this.error.set(null);
     try {
-      const { data, counts } = storygraphToGoodreads(file.data);
+      const { data, counts } = storygraphToGoodreads(file.data, {
+        wholeStars: this.convertWholeStars(),
+      });
       this.convertCounts.set(Object.entries(counts));
       if (this.convertSplit() && data.rows.length > this.convertChunkSize()) {
         const chunks = splitChunks(data, this.convertChunkSize());
