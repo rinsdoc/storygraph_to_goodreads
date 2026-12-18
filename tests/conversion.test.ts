@@ -1,12 +1,14 @@
 // Run with `npm test` (Node's built-in test runner, which strips the types).
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { after, before, describe, it, mock } from 'node:test';
 
 import {
   compareLibraries,
   convertDate,
   convertRating,
+  detectSlashDateOrder,
   GOODREADS_HEADERS,
+  normalizeIsbn,
   splitByStatus,
   splitByYear,
   splitChunks,
@@ -15,11 +17,9 @@ import {
 } from '../src/app/conversion.ts';
 import type { CsvData, Row } from '../src/app/csv.ts';
 
-function today(): string {
-  const d = new Date();
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
-}
+// The clock is frozen at noon on this day, so the fallback date cannot change mid-test.
+const TODAY = '2026/12/18';
+const NOW = new Date(2026, 11, 18, 12);
 
 function csv(headers: string[], rows: Row[]): CsvData {
   return { headers, rows };
@@ -101,9 +101,44 @@ describe('convertDate', () => {
     }
   });
 
+  it('reads slash dates month first when the file is month first', () => {
+    assert.equal(convertDate('03/04/2026', 'month-first'), '2026/03/04');
+    assert.equal(convertDate('03/04/2026', 'day-first'), '2026/04/03');
+    // A date that only makes sense the other way is still read that way
+    assert.equal(convertDate('25/03/2026', 'month-first'), '2026/03/25');
+  });
+
   it('accepts 29 February only in leap years', () => {
     assert.equal(convertDate('2028/02/29'), '2028/02/29');
     assert.equal(convertDate('2026/02/29'), '');
+  });
+});
+
+describe('detectSlashDateOrder', () => {
+  it('is day first by default and when nothing decides it', () => {
+    assert.equal(detectSlashDateOrder([]), 'day-first');
+    assert.equal(detectSlashDateOrder(['03/04/2026', '2026/03/25', '']), 'day-first');
+  });
+
+  it('is month first when some date only makes sense that way', () => {
+    assert.equal(detectSlashDateOrder(['03/04/2026', ' 03/25/2026 ']), 'month-first');
+  });
+
+  it('stays day first when some date only makes sense day first', () => {
+    assert.equal(detectSlashDateOrder(['03/25/2026', '25/03/2026']), 'day-first');
+  });
+});
+
+describe('normalizeIsbn', () => {
+  it('keeps ISBN-10 (with an X check digit) and ISBN-13 without separators', () => {
+    assert.equal(normalizeIsbn('0-8044-2957-x'), '080442957X');
+    assert.equal(normalizeIsbn('978 0 306 40615 7'), '9780306406157');
+  });
+
+  it('drops anything that is not an ISBN', () => {
+    for (const value of ['B00ABC1234', '08044X2957', '12345', '']) {
+      assert.equal(normalizeIsbn(value), '', value);
+    }
   });
 });
 
@@ -137,6 +172,9 @@ describe('storygraphToGoodreads', () => {
 });
 
 describe('storygraphToGoodreads mapping', () => {
+  before(() => mock.timers.enable({ apis: ['Date'], now: NOW }));
+  after(() => mock.timers.reset());
+
   const convertOne = (sgRow: Row) => storygraphToGoodreads(csv([], [sgRow])).data.rows[0];
 
   it('writes every Goodreads column, in order', () => {
@@ -180,7 +218,7 @@ describe('storygraphToGoodreads mapping', () => {
     assert.equal(row['My Rating'], '0');
     assert.equal(row['Read Count'], '0');
     assert.equal(row['Owned Copies'], '0');
-    assert.equal(row['Date Added'], today());
+    assert.equal(row['Date Added'], TODAY);
     assert.equal(row['Date Read'], '');
   });
 
@@ -200,7 +238,7 @@ describe('storygraphToGoodreads mapping', () => {
       'Last Date Read': 'not a date',
     });
     assert.equal(row['Date Added'], '2025/01/02');
-    assert.equal(row['Date Read'], today());
+    assert.equal(row['Date Read'], TODAY);
   });
 
   it('leaves Date Read empty for books not on the read shelf', () => {
@@ -208,8 +246,24 @@ describe('storygraphToGoodreads mapping', () => {
     assert.equal(row['Date Read'], '');
   });
 
+  it('reads every slash date of a file in the order the file uses', () => {
+    const rows = storygraphToGoodreads(
+      csv(
+        [],
+        [
+          { 'Read Status': 'read', 'Date Added': '03/04/2026', 'Last Date Read': '03/05/2026' },
+          { 'Date Added': '12/31/2025' },
+        ],
+      ),
+    ).data.rows;
+    assert.equal(rows[0]['Date Added'], '2026/03/04');
+    assert.equal(rows[0]['Date Read'], '2026/03/05');
+    assert.equal(rows[1]['Date Added'], '2025/12/31');
+  });
+
   it('puts the ISBN in ISBN or ISBN13 by length and drops other IDs', () => {
     assert.equal(convertOne({ 'ISBN/UID': '0-306-40615-2' })['ISBN'], '0306406152');
+    assert.equal(convertOne({ 'ISBN/UID': '080442957x' })['ISBN'], '080442957X');
     assert.equal(convertOne({ 'ISBN/UID': '978-0-306-40615-7' })['ISBN13'], '9780306406157');
     const asin = convertOne({ 'ISBN/UID': 'B00ABC1234' });
     assert.equal(asin['ISBN'], '');
@@ -271,6 +325,40 @@ describe('compareLibraries', () => {
     assert.deepEqual(
       result.rows.map((r) => `${r['Title']}|${r['Authors']}`),
       ['Emma|Another Author', 'Persuasion|Jane Austen'],
+    );
+  });
+
+  it('matches a StoryGraph ISBN-13 against a Goodreads ISBN-10 and first author', () => {
+    const goodreads = csv(
+      ['Title', 'Author', 'ISBN', 'ISBN13'],
+      [{ Title: 'Dune', Author: 'Frank Herbert', ISBN: '="0441013597"', ISBN13: '=""' }],
+    );
+    const storygraph = csv(
+      ['Title', 'Authors', 'ISBN/UID'],
+      [
+        { Title: 'Dune: Deluxe', Authors: 'Someone', 'ISBN/UID': '9780441013593' },
+        { Title: 'dune', Authors: 'Frank Herbert, Brian Herbert', 'ISBN/UID': '' },
+        { Title: 'Emma', Authors: 'Jane Austen', 'ISBN/UID': '9780141439587' },
+      ],
+    );
+    assert.deepEqual(
+      compareLibraries(storygraph, goodreads).rows.map((r) => r['Title']),
+      ['Emma'],
+    );
+  });
+
+  it('matches other IDs, such as StoryGraph UIDs, as they are', () => {
+    const existingIds = csv(['Title', 'ISBN/UID'], [{ Title: 'A', 'ISBN/UID': 'sg-uid-1' }]);
+    const newIds = csv(
+      ['Title', 'ISBN/UID'],
+      [
+        { Title: 'Renamed A', 'ISBN/UID': 'sg-uid-1' },
+        { Title: 'B', 'ISBN/UID': 'sg-uid-2' },
+      ],
+    );
+    assert.deepEqual(
+      compareLibraries(newIds, existingIds).rows.map((r) => r['Title']),
+      ['B'],
     );
   });
 
@@ -385,6 +473,26 @@ describe('splitByYear', () => {
         ['2024', ['A']],
         ['2025', ['B']],
         ['unknown', ['C', 'D']],
+      ],
+    );
+  });
+
+  it('reads the year from any supported date format and from Goodreads Date Read', () => {
+    const goodreads = csv(
+      ['Title', 'Date Added', 'Date Read'],
+      [
+        { Title: 'A', 'Date Added': 'August 7, 2024', 'Date Read': '2025/01/02' },
+        { Title: 'B', 'Date Added': '07/08/2023', 'Date Read': '' },
+        { Title: 'C', 'Date Added': '2022-05-01 10:30', 'Date Read': '' },
+      ],
+    );
+    assert.deepEqual(
+      splitByYear(goodreads).map((f) => [f.label, f.data.rows.map((r) => r['Title'])]),
+      [
+        ['2022', ['C']],
+        ['2023', ['B']],
+        ['2024', ['A']],
+        ['2025', ['A']],
       ],
     );
   });

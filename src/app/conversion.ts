@@ -64,12 +64,40 @@ function formatDate(year: number, month: number, day: number): string {
   return `${year}/${pad(month)}/${pad(day)}`;
 }
 
+/** Order of day and month in slash dates such as 03/04/2026. */
+export type SlashDateOrder = 'day-first' | 'month-first';
+
+const SLASH_DATE = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+
+/**
+ * Decides the order of slash dates for a whole file: month first only when some
+ * date makes sense that way alone (03/25/2026) and none only day first (25/03/2026).
+ */
+export function detectSlashDateOrder(dates: string[]): SlashDateOrder {
+  let monthFirstOnly = false;
+  for (const date of dates) {
+    const m = date.trim().match(SLASH_DATE);
+    if (!m) {
+      continue;
+    }
+    const [first, second] = [+m[1], +m[2]];
+    if (first > 12 && second <= 12) {
+      return 'day-first';
+    }
+    if (first <= 12 && second > 12) {
+      monthFirstOnly = true;
+    }
+  }
+  return monthFirstOnly ? 'month-first' : 'day-first';
+}
+
 /**
  * Converts a StoryGraph date to the Goodreads YYYY/MM/DD format, or returns ''
  * when it cannot be read or does not exist. Partial dates (year/month or just
- * the year) become the first day of that month or year.
+ * the year) become the first day of that month or year. Slash dates follow
+ * `order`, unless only the other order makes sense for that date.
  */
-export function convertDate(dateStr: string): string {
+export function convertDate(dateStr: string, order: SlashDateOrder = 'day-first'): string {
   const s = dateStr.trim();
   if (!s) {
     return '';
@@ -90,11 +118,12 @@ export function convertDate(dateStr: string): string {
     return formatDate(+m[1], 1, 1);
   }
 
-  // Day and month order: DD/MM/YYYY unless only MM/DD/YYYY makes sense.
-  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  // Day and month order: as `order` says, unless only the other one makes sense.
+  m = s.match(SLASH_DATE);
   if (m) {
     const [first, second, year] = [+m[1], +m[2], +m[3]];
-    const isMonthFirst = first <= 12 && second > 12;
+    const isMonthFirst =
+      order === 'month-first' ? !(first > 12 && second <= 12) : first <= 12 && second > 12;
     return isMonthFirst ? formatDate(year, first, second) : formatDate(year, second, first);
   }
 
@@ -132,9 +161,36 @@ export function convertRating(ratingStr: string, wholeStars = false): string {
   return String(Math.max(0.25, Math.round(capped * 4) / 4));
 }
 
+/**
+ * Returns a 10-character ISBN (last one may be X) or a 13-digit ISBN with
+ * hyphens and spaces removed, or '' when the value is neither (e.g. an ASIN).
+ */
+export function normalizeIsbn(value: string): string {
+  const isbn = value.toUpperCase().replace(/[^0-9X]/g, '');
+  return /^\d{9}[\dX]$/.test(isbn) || /^\d{13}$/.test(isbn) ? isbn : '';
+}
+
+/** Converts an ISBN-10 to its ISBN-13 form (978 prefix and new check digit). */
+function isbn10To13(isbn10: string): string {
+  const body = '978' + isbn10.slice(0, 9);
+  const sum = [...body].reduce((acc, d, i) => acc + +d * (i % 2 ? 3 : 1), 0);
+  return body + ((10 - (sum % 10)) % 10);
+}
+
 function todayGoodreads(): string {
   const d = new Date();
-  return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())}`;
+  return formatDate(d.getFullYear(), d.getMonth() + 1, d.getDate());
+}
+
+/** Goodreads shelf for a StoryGraph read status. */
+function shelfFor(readStatus: string): string {
+  if (readStatus === 'read') {
+    return 'read';
+  }
+  if (readStatus === 'currently reading' || readStatus === 'currently-reading') {
+    return 'currently-reading';
+  }
+  return 'to-read';
 }
 
 export interface ConversionResult {
@@ -153,12 +209,12 @@ export function storygraphToGoodreads(
 ): ConversionResult {
   const counts: Record<string, number> = {};
   const fallbackDate = todayGoodreads();
+  const dateOrder = detectSlashDateOrder(
+    sg.rows.flatMap((row) => [row['Date Added'] ?? '', row['Last Date Read'] ?? '']),
+  );
 
   const rows = sg.rows.map((sgRow) => {
-    const gr: Row = {};
-    for (const h of GOODREADS_HEADERS) {
-      gr[h] = '';
-    }
+    const gr: Row = Object.fromEntries(GOODREADS_HEADERS.map((h) => [h, '']));
 
     gr['Title'] = sgRow['Title'] ?? '';
     const author = (sgRow['Authors'] ?? '').trim();
@@ -168,34 +224,26 @@ export function storygraphToGoodreads(
       gr['Author l-f'] = `${parts[parts.length - 1]}, ${parts.slice(0, -1).join(' ')}`;
     }
 
-    const readStatus = (sgRow['Read Status'] ?? '').toLowerCase().trim();
-    let shelf: string;
-    if (readStatus === 'read') {
-      shelf = 'read';
-    } else if (readStatus === 'currently reading' || readStatus === 'currently-reading') {
-      shelf = 'currently-reading';
-    } else {
-      shelf = 'to-read';
-    }
+    const shelf = shelfFor((sgRow['Read Status'] ?? '').toLowerCase().trim());
     gr['Exclusive Shelf'] = shelf;
     gr['Bookshelves'] = shelf;
     gr['Bookshelves with positions'] = `${shelf} (#1)`;
     counts[shelf] = (counts[shelf] ?? 0) + 1;
 
-    const dateAdded = convertDate(sgRow['Date Added'] ?? '');
+    const dateAdded = convertDate(sgRow['Date Added'] ?? '', dateOrder);
     gr['Date Added'] = dateAdded || fallbackDate;
     if (shelf === 'read') {
-      const dateRead = convertDate(sgRow['Last Date Read'] ?? '');
+      const dateRead = convertDate(sgRow['Last Date Read'] ?? '', dateOrder);
       gr['Date Read'] = dateRead || fallbackDate;
     }
 
     gr['My Rating'] = convertRating(sgRow['Star Rating'] ?? '', options.wholeStars);
 
-    const isbnDigits = (sgRow['ISBN/UID'] ?? '').replace(/\D/g, '');
-    if (isbnDigits.length === 13) {
-      gr['ISBN13'] = isbnDigits;
-    } else if (isbnDigits.length === 10) {
-      gr['ISBN'] = isbnDigits;
+    const isbn = normalizeIsbn(sgRow['ISBN/UID'] ?? '');
+    if (isbn.length === 13) {
+      gr['ISBN13'] = isbn;
+    } else if (isbn.length === 10) {
+      gr['ISBN'] = isbn;
     }
 
     gr['Binding'] = sgRow['Format'] ?? '';
@@ -227,6 +275,38 @@ function cleanIsbn(value: string): string {
   return value.trim().replaceAll('-', '').replaceAll('="', '').replaceAll('"', '');
 }
 
+/**
+ * Keys that identify a book by ISBN, from every ISBN column of the file. An
+ * ISBN-10 also yields its ISBN-13, so both forms match each other. Other IDs
+ * (StoryGraph UIDs, ASINs) are kept as they are.
+ */
+function isbnKeys(row: Row, cols: string[]): string[] {
+  const keys: string[] = [];
+  for (const col of cols) {
+    const raw = cleanIsbn(row[col] ?? '');
+    if (!raw) {
+      continue;
+    }
+    const isbn = normalizeIsbn(raw);
+    if (isbn.length === 10) {
+      keys.push(isbn, isbn10To13(isbn));
+    } else if (isbn) {
+      keys.push(isbn);
+    } else {
+      keys.push(raw);
+    }
+  }
+  return keys;
+}
+
+/**
+ * Lower-cased first author: StoryGraph lists every author in `Authors`
+ * ("A, B"), while Goodreads keeps only the main one in `Author`.
+ */
+function mainAuthor(value: string): string {
+  return value.split(',')[0].trim().toLowerCase();
+}
+
 /** Sentinel message so the UI can translate this known error. */
 export const TITLE_COLUMN_NOT_FOUND = 'TITLE_COLUMN_NOT_FOUND';
 
@@ -238,26 +318,24 @@ export function compareLibraries(newData: CsvData, existingData: CsvData): CsvDa
     throw new Error(TITLE_COLUMN_NOT_FOUND);
   }
   const authorColExisting = findColumn(existingData.headers, AUTHOR_COLS);
-  const isbnColExisting = findColumn(existingData.headers, ISBN_COLS);
+  const isbnColsExisting = ISBN_COLS.filter((c) => existingData.headers.includes(c));
   const authorColNew = findColumn(newData.headers, AUTHOR_COLS);
-  const isbnColNew = findColumn(newData.headers, ISBN_COLS);
+  const isbnColsNew = ISBN_COLS.filter((c) => newData.headers.includes(c));
 
   const existing = new Set<string>();
   for (const row of existingData.rows) {
     const title = (row[titleColExisting] ?? '').trim().toLowerCase();
-    const author = authorColExisting ? (row[authorColExisting] ?? '').trim().toLowerCase() : '';
-    const isbn = isbnColExisting ? cleanIsbn(row[isbnColExisting] ?? '') : '';
-    if (isbn) {
-      existing.add(isbn);
+    const author = authorColExisting ? mainAuthor(row[authorColExisting] ?? '') : '';
+    for (const key of isbnKeys(row, isbnColsExisting)) {
+      existing.add(key);
     }
     existing.add(author ? `${title}|${author}` : title);
   }
 
   const rows = newData.rows.filter((row) => {
     const title = (row[titleColNew] ?? '').trim().toLowerCase();
-    const author = authorColNew ? (row[authorColNew] ?? '').trim().toLowerCase() : '';
-    const isbn = isbnColNew ? cleanIsbn(row[isbnColNew] ?? '') : '';
-    if (isbn && existing.has(isbn)) {
+    const author = authorColNew ? mainAuthor(row[authorColNew] ?? '') : '';
+    if (isbnKeys(row, isbnColsNew).some((key) => existing.has(key))) {
       return false;
     }
     if (author && existing.has(`${title}|${author}`)) {
@@ -304,7 +382,8 @@ export function splitByStatus(data: CsvData): SplitFile[] {
 function extractYears(row: Row): Set<number> {
   const years = new Set<number>();
   const addYear = (dateStr: string) => {
-    const m = dateStr.trim().match(/^(\d{4})/);
+    // convertDate reads every supported format; the prefix covers the rest (e.g. with a time)
+    const m = (convertDate(dateStr) || dateStr.trim()).match(/^(\d{4})/);
     if (m) {
       years.add(+m[1]);
     }
@@ -314,11 +393,12 @@ function extractYears(row: Row): Set<number> {
     addYear(d);
   }
   addYear(row['Last Date Read'] ?? '');
+  addYear(row['Date Read'] ?? ''); // Goodreads exports
   return years;
 }
 
 /**
- * Groups by year (Date Added, Dates Read or Last Date Read). Without a
+ * Groups by year (Date Added, Dates Read, Last Date Read or Goodreads' Date Read). Without a
  * filter, a book may appear in several years; with `year`, only in that year.
  */
 export function splitByYear(data: CsvData, year?: number): SplitFile[] {
