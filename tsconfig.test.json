@@ -1,0 +1,10 @@
+/* Type-checks the unit tests in tests/, which Node runs by stripping the types. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "types": ["node"]
+  },
+  "include": ["tests/**/*.ts"]
+}

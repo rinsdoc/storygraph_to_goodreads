@@ -6,7 +6,7 @@ Cómo ejecutar, compilar y desplegar [StoryGraph → Goodreads](README.es.md) po
 
 ## Ejecutarla en local
 
-Requisitos: [Node.js](https://nodejs.org) 20.19+ (o 22.12+) y npm.
+Requisitos: [Node.js](https://nodejs.org) 22.18+ (los tests ejecutan TypeScript directamente) y npm.
 
 ```sh
 git clone https://github.com/rinsdoc/storygraph_to_goodreads.git
@@ -19,15 +19,16 @@ Después abre <http://localhost:4200>.
 
 ## Scripts
 
-| Comando                 | Descripción                                                                       |
-| ----------------------- | --------------------------------------------------------------------------------- |
-| `npm start`             | Servidor de desarrollo con recarga en caliente en `localhost:4200`                |
-| `npm run build`         | Build de producción en `dist/storygraph-converter/browser/`                       |
-| `npm run watch`         | Build de desarrollo en modo watch                                                 |
-| `npm test`              | Tests unitarios de la lógica de conversión (`tests/`), con el test runner de Node |
-| `npm run test:coverage` | Los mismos tests, con informe de cobertura de `src/`                              |
-| `npm run format`        | Formatea todo el repo con Prettier                                                |
-| `npm run format:check`  | Comprueba el formato sin cambiar ficheros                                         |
+| Comando                  | Descripción                                                                       |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| `npm start`              | Servidor de desarrollo con recarga en caliente en `localhost:4200`                |
+| `npm run build`          | Build de producción en `dist/storygraph-converter/browser/`                       |
+| `npm run watch`          | Build de desarrollo en modo watch                                                 |
+| `npm test`               | Tests unitarios de la lógica de conversión (`tests/`), con el test runner de Node |
+| `npm run test:coverage`  | Los mismos tests, con informe de cobertura de `src/`                              |
+| `npm run typecheck:test` | Comprueba los tipos de los tests                                                  |
+| `npm run format`         | Formatea todo el repo con Prettier                                                |
+| `npm run format:check`   | Comprueba el formato sin cambiar ficheros                                         |
 
 ## Estructura del proyecto
 
