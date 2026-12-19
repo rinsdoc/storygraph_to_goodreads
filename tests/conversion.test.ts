@@ -8,8 +8,10 @@ import {
   convertRating,
   detectSlashDateOrder,
   GOODREADS_HEADERS,
+  lastNameFirst,
   normalizeIsbn,
   splitByStatus,
+  splitAuthors,
   splitByYear,
   splitChunks,
   storygraphToGoodreads,
@@ -142,6 +144,44 @@ describe('normalizeIsbn', () => {
   });
 });
 
+describe('splitAuthors', () => {
+  it('splits on commas, skipping blanks and keeping suffixes with their author', () => {
+    assert.deepEqual(splitAuthors(' A B , , C D, Sr., E F, III '), ['A B', 'C D Sr.', 'E F III']);
+    assert.deepEqual(splitAuthors(''), []);
+  });
+
+  it('drops academic titles, after a comma or not', () => {
+    assert.deepEqual(
+      splitAuthors('Bessel van der Kolk, M.D., A B PhD, C D, Esq., E F, Jr., Ph.D.'),
+      ['Bessel van der Kolk', 'A B', 'C D', 'E F Jr.'],
+    );
+  });
+
+  it('keeps a lone academic title as written', () => {
+    assert.deepEqual(splitAuthors('PhD'), ['PhD']);
+  });
+
+  it('keeps a leading suffix-like part as an author of its own', () => {
+    assert.deepEqual(splitAuthors('Jr., A B'), ['Jr.', 'A B']);
+  });
+});
+
+describe('lastNameFirst', () => {
+  it('keeps surname particles and suffixes with the surname', () => {
+    assert.equal(lastNameFirst('Ludwig van Beethoven'), 'van Beethoven, Ludwig');
+    assert.equal(lastNameFirst('Mary de la Cruz'), 'de la Cruz, Mary');
+    assert.equal(lastNameFirst('Martin Luther King Jr.'), 'King Jr., Martin Luther');
+    assert.equal(lastNameFirst('John Smith Jr. III'), 'Smith Jr. III, John');
+  });
+
+  it('never leaves the first names empty', () => {
+    assert.equal(lastNameFirst('Van Morrison'), 'Morrison, Van');
+    assert.equal(lastNameFirst('Homer'), '');
+    assert.equal(lastNameFirst('Homer Jr.'), '');
+    assert.equal(lastNameFirst(''), '');
+  });
+});
+
 describe('storygraphToGoodreads', () => {
   const sg = {
     headers: [],
@@ -225,10 +265,25 @@ describe('storygraphToGoodreads mapping', () => {
   it('builds the last-name-first author only for several words', () => {
     assert.equal(
       convertOne({ Authors: '  Ursula K.  Le Guin ' })['Author l-f'],
-      'Guin, Ursula K. Le',
+      'Le Guin, Ursula K.',
     );
-    assert.equal(convertOne({ Authors: '  Ursula K.  Le Guin ' })['Author'], 'Ursula K.  Le Guin');
+    assert.equal(convertOne({ Authors: '  Ursula K.  Le Guin ' })['Author'], 'Ursula K. Le Guin');
     assert.equal(convertOne({ Authors: 'Homer' })['Author l-f'], '');
+  });
+
+  it('keeps the first author as the main one and the rest as additional authors', () => {
+    const row = convertOne({ Authors: 'Frank Herbert,  Brian Herbert , Kevin J. Anderson' });
+    assert.equal(row['Author'], 'Frank Herbert');
+    assert.equal(row['Author l-f'], 'Herbert, Frank');
+    assert.equal(row['Additional Authors'], 'Brian Herbert, Kevin J. Anderson');
+    assert.equal(convertOne({ Authors: 'Homer' })['Additional Authors'], '');
+  });
+
+  it('keeps a name suffix after a comma with its author', () => {
+    const row = convertOne({ Authors: 'Martin Luther King, Jr., Coretta Scott King' });
+    assert.equal(row['Author'], 'Martin Luther King Jr.');
+    assert.equal(row['Author l-f'], 'King Jr., Martin Luther');
+    assert.equal(row['Additional Authors'], 'Coretta Scott King');
   });
 
   it('converts dates and uses today when they are missing or unreadable', () => {
@@ -385,6 +440,84 @@ describe('compareLibraries', () => {
       ['Ulysses'],
     );
   });
+
+  it('matches a suffix written with or without a comma', () => {
+    const goodreads = csv(
+      ['Title', 'Author'],
+      [{ Title: 'Strength to Love', Author: 'Martin Luther King Jr.' }],
+    );
+    const storygraph = csv(
+      ['Title', 'Authors'],
+      [{ Title: 'Strength to Love', Authors: 'Martin Luther King, Jr.' }],
+    );
+    assert.equal(compareLibraries(storygraph, goodreads).rows.length, 0);
+  });
+
+  it('ignores academic titles in authors', () => {
+    const goodreads = csv(
+      ['Title', 'Author'],
+      [{ Title: 'Daring Greatly', Author: 'Brené Brown' }],
+    );
+    const storygraph = csv(
+      ['Title', 'Authors'],
+      [{ Title: 'Daring Greatly', Authors: 'Brené Brown, PhD' }],
+    );
+    assert.equal(compareLibraries(storygraph, goodreads).rows.length, 0);
+  });
+
+  it('ignores curly quotes and Unicode forms in titles and authors', () => {
+    const goodreads = csv(
+      ['Title', 'Author'],
+      [
+        { Title: "Why We Can't Wait", Author: 'Martin Luther King Jr.' },
+        { Title: 'Café', Author: 'Ana Pérez' },
+      ],
+    );
+    const storygraph = csv(
+      ['Title', 'Authors'],
+      [
+        { Title: 'Why We Can\u2019t Wait', Authors: 'Martin Luther King, Jr.' },
+        { Title: 'Cafe\u0301', Authors: 'Ana Pe\u0301rez' },
+      ],
+    );
+    assert.equal(compareLibraries(storygraph, goodreads).rows.length, 0);
+  });
+
+  it('ignores repeated or unusual spaces in titles and authors', () => {
+    const goodreads = csv(
+      ['Title', 'Author'],
+      [{ Title: 'Dune Messiah', Author: 'Frank Herbert' }],
+    );
+    const storygraph = csv(
+      ['Title', 'Authors'],
+      [{ Title: 'Dune  Messiah', Authors: 'Frank\u00a0 Herbert' }],
+    );
+    assert.equal(compareLibraries(storygraph, goodreads).rows.length, 0);
+  });
+
+  it('matches untitled books only by ISBN', () => {
+    const existingData = csv(
+      ['Title', 'Author', 'ISBN13'],
+      [{ Title: '', Author: 'Someone', ISBN13: '9780306406157' }],
+    );
+    const newData = csv(
+      ['Title', 'ISBN13'],
+      [
+        { Title: '', ISBN13: '' },
+        { Title: ' ', ISBN13: '9780306406157' },
+      ],
+    );
+    assert.deepEqual(compareLibraries(newData, existingData).rows, [newData.rows[0]]);
+  });
+
+  it('matches by title alone when only the new file has no authors', () => {
+    const newData = csv(['Title'], [{ Title: 'dune' }, { Title: 'Ulysses' }]);
+    const withAuthors = csv(['Title', 'Author'], [{ Title: 'Dune', Author: 'Frank Herbert' }]);
+    assert.deepEqual(
+      compareLibraries(newData, withAuthors).rows.map((r) => r['Title']),
+      ['Ulysses'],
+    );
+  });
 });
 
 describe('splitChunks', () => {
@@ -464,6 +597,29 @@ describe('splitByYear', () => {
       { Title: 'D' },
     ],
   );
+
+  it('reads both ends of a reading range in Dates Read', () => {
+    const ranges = csv(
+      ['Title', 'Dates Read'],
+      [
+        { Title: 'A', 'Dates Read': '2021/12/28-2022/01/03' },
+        { Title: 'B', 'Dates Read': '2023-12-30 - 2024-01-02, 2025-05-01' },
+        { Title: 'C', 'Dates Read': '30/12/2026-02/01/2027' },
+      ],
+    );
+    assert.deepEqual(
+      splitByYear(ranges).map((f) => [f.label, f.data.rows.map((r) => r['Title'])]),
+      [
+        ['2021', ['A']],
+        ['2022', ['A']],
+        ['2023', ['B']],
+        ['2024', ['B']],
+        ['2025', ['B']],
+        ['2026', ['C']],
+        ['2027', ['C']],
+      ],
+    );
+  });
 
   it('puts each book in every year it touches, sorted by year', () => {
     assert.deepEqual(

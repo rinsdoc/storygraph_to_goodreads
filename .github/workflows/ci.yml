@@ -1,4 +1,4 @@
-# Checks formatting, test types and unit tests on every pull request and push.
+# Checks formatting, test types, unit tests and the app build on every pull request and push.
 name: CI
 
 on:
@@ -27,3 +27,6 @@ jobs:
       - run: npm run typecheck:test
 
       - run: npm test
+
+      # Compiles and type-checks the app, templates included
+      - run: npm run build
