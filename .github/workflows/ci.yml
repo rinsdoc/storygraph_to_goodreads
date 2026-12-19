@@ -1,0 +1,32 @@
+# Checks formatting, test types, unit tests and the app build on every pull request and push.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run format:check
+
+      - run: npm run typecheck:test
+
+      - run: npm test
+
+      # Compiles and type-checks the app, templates included
+      - run: npm run build

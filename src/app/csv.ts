@@ -61,11 +61,9 @@ export function parseCsv(text: string): CsvData {
   }
 
   const [headers, ...dataRecords] = nonEmpty;
-  const rows = dataRecords.map((rec) => {
-    const row: Row = {};
-    headers.forEach((h, idx) => (row[h] = rec[idx] ?? ''));
-    return row;
-  });
+  const rows = dataRecords.map(
+    (rec): Row => Object.fromEntries(headers.map((h, idx) => [h, rec[idx] ?? ''])),
+  );
   return { headers, rows };
 }
 
@@ -74,9 +72,9 @@ function escapeField(value: string): string {
 }
 
 export function toCsv(data: CsvData): string {
-  const lines = [data.headers.map(escapeField).join(',')];
-  for (const row of data.rows) {
-    lines.push(data.headers.map((h) => escapeField(row[h] ?? '')).join(','));
-  }
+  const lines = [
+    data.headers.map(escapeField).join(','),
+    ...data.rows.map((row) => data.headers.map((h) => escapeField(row[h] ?? '')).join(',')),
+  ];
   return lines.join('\r\n') + '\r\n';
 }

@@ -13,6 +13,7 @@ import { TranslatePipe, TranslateService, TranslationObject } from '@ngx-transla
 
 import { CsvData, parseCsv, toCsv } from './csv';
 import {
+  SplitFile,
   TITLE_COLUMN_NOT_FOUND,
   compareLibraries,
   splitByStatus,
@@ -47,6 +48,19 @@ interface AppError {
 type Tool = 'convert' | 'compare' | 'split' | 'year';
 type Theme = 'light' | 'dark';
 type FileSlot = 'convert' | 'compareNew' | 'compareExisting' | 'split' | 'year';
+
+function toOutput(name: string, data: CsvData): OutputFile {
+  return { name, csv: toCsv(data), count: data.rows.length };
+}
+
+/** One output per part, named `<prefix>_<label>.csv`. */
+function toOutputs(prefix: string, parts: SplitFile[]): OutputFile[] {
+  return parts.map((p) => toOutput(`${prefix}_${p.label}.csv`, p.data));
+}
+
+function baseName(fileName: string): string {
+  return fileName.replace(/\.csv$/i, '');
+}
 
 /** Every tool is a three-step flow: pick the file(s), set the options, get the result. */
 const STEP_COUNT = 3;
@@ -123,10 +137,8 @@ export class App {
   /** The big number on the result step. */
   protected readonly resultCount = computed(() => {
     switch (this.tool()) {
-      case 'convert': {
-        const counts = this.convertCounts();
-        return counts ? this.totalCount(counts) : 0;
-      }
+      case 'convert':
+        return (this.convertCounts() ?? []).reduce((sum, [, n]) => sum + n, 0);
       case 'compare':
         return this.compareOutput()?.count ?? 0;
       default:
@@ -155,6 +167,7 @@ export class App {
   protected readonly convertFile = signal<LoadedFile | null>(null);
   protected readonly convertSplit = signal(false);
   protected readonly convertChunkSize = signal(100);
+  protected readonly convertWholeStars = signal(false);
   protected readonly convertCounts = signal<[string, number][] | null>(null);
   protected readonly convertOutputs = signal<OutputFile[]>([]);
 
@@ -186,6 +199,12 @@ export class App {
     year: { file: this.yearFile, tool: 'year', advance: true },
   };
 
+  /** Where each chunk size field stores its value. */
+  private readonly chunkSizes = {
+    convert: this.convertChunkSize,
+    split: this.splitChunkSize,
+  };
+
   constructor() {
     for (const [lang, translations] of Object.entries(TRANSLATIONS)) {
       this.translate.setTranslation(lang, translations as TranslationObject);
@@ -215,8 +234,8 @@ export class App {
 
   private static initialLang(): AppLanguage {
     const stored = localStorage.getItem('lang');
-    if (stored === 'es' || stored === 'en') {
-      return stored;
+    if (stored && Object.hasOwn(TRANSLATIONS, stored)) {
+      return stored as AppLanguage;
     }
     return navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en';
   }
@@ -320,11 +339,7 @@ export class App {
 
   protected onNumberInput(event: Event, target: 'convert' | 'split'): void {
     const value = Math.max(1, Math.trunc(+(event.target as HTMLInputElement).value || 1));
-    if (target === 'convert') {
-      this.convertChunkSize.set(value);
-    } else {
-      this.splitChunkSize.set(value);
-    }
+    this.chunkSizes[target].set(value);
     this.clearResult(target);
   }
 
@@ -348,15 +363,16 @@ export class App {
     }
     this.error.set(null);
     try {
-      const { data, counts } = storygraphToGoodreads(file.data);
+      const { data, counts } = storygraphToGoodreads(file.data, {
+        wholeStars: this.convertWholeStars(),
+      });
       this.convertCounts.set(Object.entries(counts));
       if (this.convertSplit() && data.rows.length > this.convertChunkSize()) {
-        const chunks = splitChunks(data, this.convertChunkSize());
         this.convertOutputs.set(
-          chunks.map((c) => this.toOutput(`goodreads_import_${c.label}.csv`, c.data)),
+          toOutputs('goodreads_import', splitChunks(data, this.convertChunkSize())),
         );
       } else {
-        this.convertOutputs.set([this.toOutput('goodreads_import.csv', data)]);
+        this.convertOutputs.set([toOutput('goodreads_import.csv', data)]);
       }
       this.goToStep(2);
     } catch (e) {
@@ -373,7 +389,7 @@ export class App {
     this.error.set(null);
     try {
       const result = compareLibraries(newFile.data, existingFile.data);
-      this.compareOutput.set(this.toOutput('libros_nuevos.csv', result));
+      this.compareOutput.set(toOutput('libros_nuevos.csv', result));
       this.goToStep(2);
     } catch (e) {
       this.setCaughtError('errors.compare', e);
@@ -386,12 +402,11 @@ export class App {
       return;
     }
     this.error.set(null);
-    const base = this.baseName(file.name);
     const parts =
       this.splitMode() === 'status'
         ? splitByStatus(file.data)
         : splitChunks(file.data, this.splitChunkSize());
-    this.splitOutputs.set(parts.map((p) => this.toOutput(`${base}_${p.label}.csv`, p.data)));
+    this.splitOutputs.set(toOutputs(baseName(file.name), parts));
     this.goToStep(2);
   }
 
@@ -406,26 +421,13 @@ export class App {
       this.error.set({ key: 'errors.yearFormat' });
       return;
     }
-    const base = this.baseName(file.name);
     const parts = splitByYear(file.data, filter ? +filter : undefined);
     if (parts.length === 0) {
       this.error.set({ key: 'errors.noBooksForYear', params: { year: filter } });
       return;
     }
-    this.yearOutputs.set(parts.map((p) => this.toOutput(`${base}_${p.label}.csv`, p.data)));
+    this.yearOutputs.set(toOutputs(baseName(file.name), parts));
     this.goToStep(2);
-  }
-
-  protected totalCount(counts: [string, number][]): number {
-    return counts.reduce((sum, [, n]) => sum + n, 0);
-  }
-
-  private toOutput(name: string, data: CsvData): OutputFile {
-    return { name, csv: toCsv(data), count: data.rows.length };
-  }
-
-  private baseName(fileName: string): string {
-    return fileName.replace(/\.csv$/i, '');
   }
 
   protected download(file: OutputFile): void {
@@ -435,7 +437,8 @@ export class App {
     a.href = url;
     a.download = file.name;
     a.click();
-    URL.revokeObjectURL(url);
+    // Some browsers (Safari) still read the URL after click() returns
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   protected async downloadAll(files: OutputFile[]): Promise<void> {

@@ -6,7 +6,7 @@ How to run, build and deploy [StoryGraph → Goodreads](README.md) yourself.
 
 ## Run it locally
 
-Requirements: [Node.js](https://nodejs.org) 20.19+ (or 22.12+) and npm.
+Requirements: [Node.js](https://nodejs.org) 22.18+ (the tests run TypeScript directly) and npm.
 
 ```sh
 git clone https://github.com/rinsdoc/storygraph_to_goodreads.git
@@ -19,11 +19,16 @@ Then open <http://localhost:4200>.
 
 ## Scripts
 
-| Command | Description |
-| --- | --- |
-| `npm start` | Development server with live reload at `localhost:4200` |
-| `npm run build` | Production build into `dist/storygraph-converter/browser/` |
-| `npm run watch` | Development build in watch mode |
+| Command                  | Description                                                                     |
+| ------------------------ | ------------------------------------------------------------------------------- |
+| `npm start`              | Development server with live reload at `localhost:4200`                         |
+| `npm run build`          | Production build into `dist/storygraph-converter/browser/`                      |
+| `npm run watch`          | Development build in watch mode                                                 |
+| `npm test`               | Unit tests of the conversion logic (`tests/`), with Node's built-in test runner |
+| `npm run test:coverage`  | Same tests, with a coverage report of `src/`                                    |
+| `npm run typecheck:test` | Type-checks the tests                                                           |
+| `npm run format`         | Formats the whole repo with Prettier                                            |
+| `npm run format:check`   | Checks the formatting without changing files                                    |
 
 ## Project structure
 
@@ -51,7 +56,7 @@ The UI uses [`@ngx-translate/core`](https://github.com/ngx-translate/core) with 
 
 ## Deployment
 
-[`deploy.yml`](.github/workflows/deploy.yml) builds the app and publishes it on GitHub Pages on every push to `main`; it can also be run by hand from the *Actions* tab. The base path comes from the repository name, so a fork only needs to enable Pages with *GitHub Actions* as the source in *Settings → Pages*.
+[`deploy.yml`](.github/workflows/deploy.yml) builds the app and publishes it on GitHub Pages on every push to `main`; it can also be run by hand from the _Actions_ tab. The base path comes from the repository name, so a fork only needs to enable Pages with _GitHub Actions_ as the source in _Settings → Pages_.
 
 ## Tech stack
 

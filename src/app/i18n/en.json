@@ -56,7 +56,7 @@
         "short": "File"
       },
       "1": {
-        "title": "One file or several?",
+        "title": "How do you want it?",
         "text": "If your library is large, importing it in parts can be easier.",
         "short": "Options"
       },
@@ -67,6 +67,11 @@
     },
     "single": "A single file",
     "multiple": "Several smaller files",
+    "ratings": {
+      "legend": "Ratings",
+      "quarters": "With half stars",
+      "whole": "Whole stars only"
+    },
     "button": "Convert",
     "notePrefix": "Now import it at"
   },

@@ -629,6 +629,13 @@ h1.display {
   color: var(--muted);
 }
 
+.choices-legend {
+  margin: 0 0 0 -1.5rem;
+  padding: 0 0 1.25rem;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+
 .choices .field {
   margin: -0.25rem 0 0;
 }

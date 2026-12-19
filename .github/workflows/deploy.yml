@@ -30,6 +30,9 @@ jobs:
 
       - run: npm ci
 
+      # Never publish a build whose conversion logic fails its tests
+      - run: npm test
+
       # Pages serves the site from /<repository>/, so asset URLs need that base
       - run: npx ng build --base-href "/${{ github.event.repository.name }}/"
 
