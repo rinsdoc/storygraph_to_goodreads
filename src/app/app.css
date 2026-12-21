@@ -57,6 +57,7 @@ button {
  * Scroll-driven, where supported: in the first few rem the header tightens and
  * a hairline appears under it; over the whole page the pen line fills up.
  * Elsewhere it simply stays fixed. Nothing runs when the page doesn't scroll.
+ * The keyframes live in styles.css: see the note there.
  */
 @supports (animation-timeline: scroll()) {
   .topbar {
@@ -71,25 +72,13 @@ button {
   }
 }
 
-@keyframes topbar-compact {
-  to {
-    padding-block: 0.75rem;
-    box-shadow: 0 1px 0 var(--rule);
-  }
-}
-
-@keyframes reading-line {
-  to {
-    transform: scaleX(1);
-  }
-}
-
 .brand {
   padding: 0;
   border: none;
   background: none;
   font-family: var(--serif);
   font-size: 1rem;
+  text-align: start;
   cursor: pointer;
 }
 
@@ -105,11 +94,14 @@ button {
 }
 
 .pref {
+  min-width: 1.75rem;
   padding: 0.125rem 0;
   border: none;
   border-bottom: 1px solid transparent;
   background: none;
   color: var(--muted);
+  text-align: center;
+  text-decoration: none;
   cursor: pointer;
   transition:
     color 0.2s ease,
@@ -123,6 +115,49 @@ button {
 
 .pref.current {
   border-bottom-color: var(--ink);
+}
+
+/* Fingers need more room: the touch area grows past the text, not the bar's height */
+@media (pointer: coarse) {
+  .prefs {
+    gap: 0.25rem;
+  }
+
+  .langs {
+    gap: 0;
+  }
+
+  .pref {
+    position: relative;
+    min-width: 2rem;
+  }
+
+  .pref::after {
+    content: '';
+    position: absolute;
+    inset: -0.5rem 0;
+  }
+}
+
+/* Keeps the name on one line on phones */
+@media (max-width: 26rem) {
+  .prefs {
+    gap: 0.25rem;
+  }
+
+  .langs {
+    gap: 0;
+  }
+}
+
+@media (max-width: 23rem) {
+  .topbar {
+    gap: 0.5rem;
+  }
+
+  .brand {
+    font-size: 0.875rem;
+  }
 }
 
 /* ── Page ────────────────────────────────────────────────────────── */
@@ -277,6 +312,188 @@ h1.display {
 .tools button:hover .name::before,
 .tools button:focus-visible .name::before {
   clip-path: inset(0 0 0 0);
+}
+
+/* The first screen is always whole: the guide starts right below the fold */
+.page.is-home {
+  padding-top: 2rem;
+  padding-bottom: 0;
+}
+
+.home {
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  min-height: calc(100svh - 6.6rem);
+}
+
+/* ── Guide: one section per screen ───────────────────────────────── */
+
+.cue {
+  grid-column: 1 / -1;
+  place-self: end center;
+  display: grid;
+  justify-items: center;
+  gap: 0.25rem;
+  padding: 1.5rem 1rem 1rem;
+  font-family: var(--hand);
+  font-size: 1.25rem;
+  line-height: 1.3;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.cue span {
+  transform: rotate(-1.5deg);
+}
+
+.cue:hover span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.cue svg {
+  width: 1.5rem;
+  height: 2.75rem;
+  overflow: visible;
+}
+
+.cue path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.chapter {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 2rem;
+  min-height: calc(100svh - var(--topbar-h));
+  max-width: 44rem;
+  padding: 3rem 0 0;
+  /* html has 6rem of scroll padding: this leaves the section right under the bar */
+  scroll-margin-top: calc(var(--topbar-h) - 6rem);
+}
+
+.chapter h2 {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(1.75rem, 6vw, 2.25rem);
+  font-weight: 400;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+/* A stroke of the highlighter under the heading */
+.chapter h2::after {
+  content: '';
+  display: block;
+  width: 6rem;
+  height: 0.5rem;
+  margin-top: 0.75rem;
+  border-radius: 40% 60% 30% 70% / 60% 40%;
+  background: var(--mark);
+  transform: rotate(-1deg);
+}
+
+/* The rows share out the height that the screen has to spare, up to a point */
+.rows {
+  display: grid;
+  min-height: min(100%, 40rem);
+  align-self: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--rule);
+}
+
+.rows > * {
+  align-content: center;
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.rows li {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr;
+}
+
+.row-num {
+  font-family: var(--serif);
+  font-size: 1.75rem;
+  line-height: 1;
+  color: var(--accent);
+}
+
+.rows h3,
+.rows dt {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.rows p,
+.rows dd {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--muted);
+  text-wrap: pretty;
+}
+
+.guide-link {
+  color: var(--ink);
+  text-underline-offset: 4px;
+}
+
+/* Tied to the scroll where supported; elsewhere everything is just there. Keyframes in styles.css.
+   Only on screen: on paper there is no scroll, and the guide would stay invisible */
+@media screen and (prefers-reduced-motion: no-preference) {
+  .cue path {
+    stroke-dasharray: 1 2;
+    stroke-dashoffset: 1;
+    animation: pen 0.8s var(--ease) 0.6s forwards;
+  }
+
+  .cue svg {
+    animation: nudge 1.2s ease-in-out 1.6s 3;
+  }
+
+  @supports (animation-timeline: view()) {
+    .home-intro,
+    .tools {
+      animation: chapter-out linear both;
+      /* Without the 0px it counts the scroll padding, and starts before any scrolling */
+      animation-timeline: view(0px);
+      animation-range: exit;
+    }
+
+    /* Coming back up with the keyboard stops halfway through the fade. The list keeps
+       its place: if it moved on focus, a click would end outside the pressed row */
+    .tools:focus-within {
+      animation-name: chapter-out-solid;
+    }
+
+    .chapter h2,
+    .rows > * {
+      animation: chapter-in linear both;
+      animation-timeline: view();
+      animation-range: entry;
+    }
+
+    .chapter h2::after {
+      transform-origin: left;
+      animation: chapter-mark linear both;
+      animation-timeline: view();
+      animation-range: entry 100% cover 35%;
+    }
+  }
+}
+
+@keyframes nudge {
+  50% {
+    transform: translateY(0.4rem);
+  }
 }
 
 /* ── Flow header and step index ───────────────────────────────────── */
@@ -518,6 +735,12 @@ h1.display {
   background: var(--field);
 }
 
+/* The input itself is invisible, so the whole box shows the focus ring */
+.picker:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
 .picker.filled {
   border-style: solid;
   border-color: var(--rule);
@@ -656,7 +879,6 @@ h1.display {
 
 .field input:focus {
   border-bottom-color: var(--accent);
-  outline: none;
 }
 
 .reveal {
@@ -761,19 +983,16 @@ h1.display {
     box-shadow: 0 1px 0 var(--rule);
   }
 
-  .result-title {
+  .result-title h1 {
     display: flex;
     align-items: baseline;
     gap: 0.6rem;
+    font-size: 1.375rem;
   }
 
   .result-title .figure {
     margin: 0;
     font-size: 2rem;
-  }
-
-  .result-title h1 {
-    font-size: 1.375rem;
   }
 
   .result-title .lead {
@@ -782,8 +1001,9 @@ h1.display {
 }
 
 .figure {
+  display: block;
   margin: 0 0 1rem;
-  font-family: var(--serif);
+  letter-spacing: normal;
   font-size: clamp(3.5rem, 12vw, 5rem);
   line-height: 1.05;
   color: var(--accent);
@@ -896,21 +1116,51 @@ h1.display {
     padding-top: clamp(3rem, 15vh, 11rem);
   }
 
-  /* Home: headline on the left, contents on the right, centred in the screen */
-  .page.is-home {
-    display: flex;
-    align-items: center;
-    padding-top: 2rem;
-    padding-bottom: 4rem;
-  }
-
+  /* Home: headline on the left, contents on the right, centred in the first screen */
   .home {
-    display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template: 1fr auto / minmax(0, 1.35fr) minmax(0, 1fr);
     align-items: center;
     column-gap: clamp(3rem, 6vw, 7rem);
     width: 100%;
     max-width: none;
+  }
+
+  /* Heading on the left, its text on the right, the next section's name at the foot */
+  .chapter {
+    grid-template: 1fr auto / minmax(0, 1fr) minmax(0, 1.35fr);
+    align-items: center;
+    gap: 0 clamp(3rem, 6vw, 7rem);
+    max-width: none;
+    padding: 2rem 0 0;
+    scroll-snap-align: start;
+  }
+
+  /* The last one shares its screen with the footer */
+  .chapter:last-child {
+    min-height: calc(100svh - var(--topbar-h) - 5.5rem);
+  }
+
+  /* Lets the scroll rest at the very end when the last section and the footer don't fit together */
+  .footer {
+    scroll-snap-align: end;
+  }
+
+  .home {
+    scroll-margin-top: 10rem;
+    scroll-snap-align: start;
+  }
+
+  .chapter h2 {
+    font-size: clamp(2.25rem, 3vw, 3.5rem);
+  }
+
+  .rows {
+    align-self: center;
+  }
+
+  .rows .pair {
+    display: grid;
+    grid-template-columns: 10rem 1fr;
   }
 
   h1.display {
@@ -960,6 +1210,71 @@ h1.display {
 
   .hint {
     grid-column: 2;
-    margin-top: -0.75rem;
+    margin-top: -1rem;
+  }
+
+  /* Tighter, so that the whole first screen fits on a phone */
+  .page.is-home {
+    padding-top: 0.5rem;
+  }
+
+  .home {
+    min-height: calc(100svh - 5.1rem);
+  }
+
+  .home .lead {
+    margin: 0;
+  }
+
+  .tools {
+    margin-top: 1.25rem;
+  }
+
+  /* The rows share out the height that the screen has to spare */
+  .tools button {
+    padding: clamp(0.625rem, 0.625rem + (100svh - 40.5rem) / 8, 2.25rem) 0;
+  }
+
+  .chapter {
+    gap: 1.5rem;
+    padding-top: 2rem;
+  }
+
+  .rows > * {
+    padding: 1.125rem 0;
+  }
+
+  .rows p,
+  .rows dd {
+    font-size: 0.9375rem;
+    line-height: 1.5;
+  }
+
+  /* Rows come in sooner, so that none stays faint at the foot of the screen */
+  @supports (animation-timeline: view()) {
+    .rows > * {
+      animation-range: entry 0% entry 50%;
+    }
+  }
+}
+
+/* Little height to spare: the arrow goes next to the note */
+@media (max-width: 30rem), (max-height: 44rem) {
+  .cue {
+    grid-auto-flow: column;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.5rem 1rem;
+  }
+
+  .cue svg {
+    width: 1rem;
+    height: 1.75rem;
+  }
+}
+
+@media (min-width: 62rem) and (max-height: 44rem) {
+  .rows > * {
+    padding: 1rem 0;
   }
 }

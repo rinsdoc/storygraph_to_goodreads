@@ -1,9 +1,88 @@
 {
+  "meta": {
+    "homeTitle": "StoryGraph to Goodreads Converter – Free CSV Import Tool",
+    "stepTitle": "{{step}} · {{tool}} | StoryGraph → Goodreads",
+    "description": "Move your book library from StoryGraph to Goodreads. Convert your StoryGraph CSV export into a file Goodreads can import: free and right in your browser.",
+    "shareTitle": "StoryGraph to Goodreads Converter",
+    "shareDescription": "Turn your StoryGraph export into a file Goodreads can import. Free, no account, and nothing leaves your computer.",
+    "shareImageAlt": "Take your library from StoryGraph to Goodreads. Tools: Convert, Compare, Split, By year."
+  },
   "home": {
     "titleBefore": "Take",
     "titleMark": "your library",
     "titleAfter": "from StoryGraph to Goodreads.",
     "subtitle": "Convert, compare and split your CSV exports without leaving the browser."
+  },
+  "guide": {
+    "cue": "See how it works",
+    "howTitle": "How to move from StoryGraph to Goodreads",
+    "how": {
+      "0": {
+        "title": "Export your StoryGraph library.",
+        "text": "In your StoryGraph account, open Manage Data and download the CSV export.",
+        "link": "Open Manage Data"
+      },
+      "1": {
+        "title": "Convert the CSV here.",
+        "text": "Choose Convert, load the file and decide whether you want one file or several, and whether to keep half stars."
+      },
+      "2": {
+        "title": "Download the result.",
+        "text": "You get a CSV in the Goodreads import format, or numbered parts if you asked for several files."
+      },
+      "3": {
+        "title": "Import it into Goodreads.",
+        "text": "Upload the file on the Goodreads import page and your books will show up on your shelves.",
+        "link": "Open the Goodreads import page"
+      }
+    },
+    "whatTitle": "What gets converted",
+    "what": {
+      "0": {
+        "title": "Shelves",
+        "text": "Read and currently reading stay as they are; everything else goes to to-read."
+      },
+      "1": {
+        "title": "Ratings",
+        "text": "Half and quarter stars are kept, or rounded down to whole stars if you prefer."
+      },
+      "2": {
+        "title": "Dates",
+        "text": "When you added each book and when you last read it."
+      },
+      "3": {
+        "title": "Book details",
+        "text": "Title, authors, ISBN and format."
+      },
+      "4": {
+        "title": "Your notes",
+        "text": "Reviews, read count and the copies you own."
+      }
+    },
+    "faqTitle": "Questions",
+    "faq": {
+      "0": {
+        "title": "Are my files uploaded anywhere?",
+        "text": "No. Your own browser opens, converts and saves them. There is no server behind the app, no account and no tracking."
+      },
+      "1": {
+        "title": "How do I avoid duplicates if I import again?",
+        "text": "Use Compare with your new StoryGraph export and your current Goodreads export. You get only the books you don’t have yet, ready to convert."
+      },
+      "2": {
+        "title": "What if Goodreads has trouble with a large file?",
+        "text": "Split it and import the parts one by one: choose several smaller files in Convert, or use Split on a CSV you already have."
+      },
+      "3": {
+        "title": "Why do some read books show today’s date?",
+        "text": "StoryGraph had no read date for them, so the day you convert is used instead. You can edit it in Goodreads afterwards."
+      },
+      "4": {
+        "title": "Is this an official StoryGraph or Goodreads tool?",
+        "text": "No. It is an independent, free project, and its code is public.",
+        "link": "See the code on GitHub"
+      }
+    }
   },
   "toolbar": {
     "dark": "Dark",
@@ -42,6 +121,7 @@
     "books": "books",
     "booksPerFile": "Books per file",
     "chooseFile": "Choose file",
+    "newTab": "opens in a new tab",
     "changeFile": "change",
     "download": "Download",
     "downloadAll": "Download all",
