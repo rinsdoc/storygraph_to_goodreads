@@ -39,11 +39,15 @@ src/
 │   ├── app.html          # Home index and step-by-step flow (translation keys only)
 │   ├── app.css           # Component styles
 │   ├── app.config.ts     # Application providers (ngx-translate)
+│   ├── app.config.server.ts  # Extra providers and pages (/ and /es/) to prerender
 │   ├── conversion.ts     # Conversion, comparison and splitting logic
 │   ├── csv.ts            # RFC 4180 CSV parser and serializer
 │   └── i18n/             # Translations (es.json, en.json)
 ├── styles.css            # Palette (light-dark), fonts and global styles
-└── index.html
+├── main.server.ts        # Entry point for prerendering (build time only)
+└── index.html            # Search and link-preview metadata
+public/                   # Icons, link-preview images and sitemap
+scripts/                  # Post-build step: inlines the global CSS
 docs/screenshots/         # Images used in these READMEs
 .github/workflows/        # GitHub Pages deployment
 ```
@@ -52,11 +56,19 @@ The conversion logic is plain TypeScript with no Angular dependencies. It was po
 
 ## Translations
 
-The UI uses [`@ngx-translate/core`](https://github.com/ngx-translate/core) with translation keys and the `translate` pipe. Translations are plain JSON files in `src/app/i18n/`, bundled at build time: no HTTP loader and no requests at runtime. To add a language, add its JSON file, register it in `TRANSLATIONS` and `initialLang` in `app.ts`, and add its button to the language switcher in `app.html`.
+The UI uses [`@ngx-translate/core`](https://github.com/ngx-translate/core) with translation keys and the `translate` pipe. Translations are plain JSON files in `src/app/i18n/`, bundled at build time: no HTTP loader and no requests at runtime. Each language has its own page: English at the root and Spanish in `es/`, where an inline script of `index.html` sends Spanish readers. To add a language:
+
+1. Add its JSON file and register it in `TRANSLATIONS`, `languages`, `langFromUrl` and `updateMetadata` (`app.ts`).
+2. Add its route in `app.config.server.ts` and its page in `scripts/inline-css.mjs`.
+3. Add its `hreflang` link and its redirect in `index.html`, its URL in `public/sitemap.xml` and its preview image, `public/og-image-<language>.png`.
 
 ## Deployment
 
 [`deploy.yml`](.github/workflows/deploy.yml) builds the app and publishes it on GitHub Pages on every push to `main`; it can also be run by hand from the _Actions_ tab. The base path comes from the repository name, so a fork only needs to enable Pages with _GitHub Actions_ as the source in _Settings → Pages_.
+
+The build prerenders the home screen in English (`index.html`) and Spanish (`es/index.html`), so search engines and link previews get real content without running JavaScript; the app then hydrates it in the browser. There is still no server. After the build, `scripts/inline-css.mjs` puts the global stylesheet inside both pages, so use `npm run build` rather than `ng build`. The URLs in `src/index.html` and `public/sitemap.xml` are absolute, so a fork should change them to its own address.
+
+Search engines only read `robots.txt` at the root of the domain, so the sitemap is announced in the one of the [`rinsdoc.github.io`](https://github.com/rinsdoc/rinsdoc.github.io) repository.
 
 ## Tech stack
 

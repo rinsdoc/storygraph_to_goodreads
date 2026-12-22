@@ -1,11 +1,114 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>StoryGraph → Goodreads · Conversor CSV</title>
+    <title>StoryGraph to Goodreads Converter – Free CSV Import Tool</title>
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" type="image/x-icon" href="favicon.ico" />
+
+    <!-- "light dark" follows the system. Applied before painting, to avoid a flash of the other theme -->
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        const theme = localStorage.getItem('theme');
+        if (theme === 'light' || theme === 'dark')
+          document.querySelector('meta[name="color-scheme"]').content = theme;
+      } catch {}
+    </script>
+
+    <!-- Each language has its own page. The root sends there whoever chose Spanish or, if they never chose, reads in it -->
+    <script>
+      // Saved here, not in the app, so that a click made before the app loads counts too
+      addEventListener(
+        'click',
+        (e) => {
+          const link = e.target.closest('.langs a[hreflang]');
+          if (!link) return;
+          try {
+            localStorage.setItem('lang', link.hreflang);
+          } catch {}
+        },
+        true,
+      );
+      (() => {
+        const root = new URL(document.baseURI);
+        if (location.pathname !== root.pathname) return;
+        let lang = null;
+        try {
+          lang = localStorage.getItem('lang');
+        } catch {}
+        if ((lang || navigator.language.toLowerCase()).startsWith('es'))
+          location.replace(new URL('es/' + location.search + location.hash, root));
+      })();
+    </script>
+
+    <meta
+      name="description"
+      content="Move your book library from StoryGraph to Goodreads. Convert your StoryGraph CSV export into a file Goodreads can import: free and right in your browser."
+    />
+    <!-- The app rewrites the canonical and the og: tags for the Spanish page (updateMetadata in app.ts) -->
+    <link rel="canonical" href="https://rinsdoc.github.io/storygraph_to_goodreads/" />
+    <link rel="alternate" hreflang="en" href="https://rinsdoc.github.io/storygraph_to_goodreads/" />
+    <link
+      rel="alternate"
+      hreflang="es"
+      href="https://rinsdoc.github.io/storygraph_to_goodreads/es/"
+    />
+    <link
+      rel="alternate"
+      hreflang="x-default"
+      href="https://rinsdoc.github.io/storygraph_to_goodreads/"
+    />
+    <meta name="theme-color" content="#f2f2ee" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#10122a" media="(prefers-color-scheme: dark)" />
+
+    <!-- Link previews; they need absolute URLs -->
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:site_name" content="StoryGraph → Goodreads" />
+    <meta property="og:title" content="StoryGraph to Goodreads Converter" />
+    <meta
+      property="og:description"
+      content="Turn your StoryGraph export into a file Goodreads can import. Free, no account, and nothing leaves your computer."
+    />
+    <meta property="og:url" content="https://rinsdoc.github.io/storygraph_to_goodreads/" />
+    <meta
+      property="og:image"
+      content="https://rinsdoc.github.io/storygraph_to_goodreads/og-image.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Take your library from StoryGraph to Goodreads. Tools: Convert, Compare, Split, By year."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="icon" href="favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "StoryGraph to Goodreads Converter",
+        "url": "https://rinsdoc.github.io/storygraph_to_goodreads/",
+        "image": "https://rinsdoc.github.io/storygraph_to_goodreads/og-image.png",
+        "description": "Converts a StoryGraph CSV export into a file Goodreads can import, and compares, splits and sorts library exports by year.",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript",
+        "inLanguage": ["en", "es"],
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+        "author": {
+          "@type": "Person",
+          "name": "Rebeca Insua Docampo",
+          "url": "https://rinsdoc.github.io/"
+        }
+      }
+    </script>
   </head>
   <body>
     <app-root></app-root>

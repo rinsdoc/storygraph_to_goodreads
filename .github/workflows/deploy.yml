@@ -34,7 +34,7 @@ jobs:
       - run: npm test
 
       # Pages serves the site from /<repository>/, so asset URLs need that base
-      - run: npx ng build --base-href "/${{ github.event.repository.name }}/"
+      - run: npm run build -- --base-href "/${{ github.event.repository.name }}/"
 
       - uses: actions/configure-pages@v6
 

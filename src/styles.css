@@ -1,7 +1,7 @@
 /*
  * Light/dark theme: each variable defines both values with light-dark().
- * Without data-theme the system preference is followed; the app sets
- * data-theme="light|dark" on <html> from the theme selector.
+ * The system preference is followed unless <meta name="color-scheme"> says
+ * light or dark, which is where the app puts the theme picked by the user.
  *
  * Palette: ultramarine ink on neutral paper, with a highlighter-yellow
  * marker as the accent, like a book you read with a pen in hand.
@@ -25,11 +25,11 @@
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-:root[data-theme='light'] {
+:root:has(> head > meta[name='color-scheme'][content='light']) {
   color-scheme: light;
 }
 
-:root[data-theme='dark'] {
+:root:has(> head > meta[name='color-scheme'][content='dark']) {
   color-scheme: dark;
 }
 
@@ -40,6 +40,26 @@
 /* Type grows a little with wide screens (16:9 desktops), never below the user's default */
 html {
   font-size: clamp(100%, 0.45vw + 0.6rem, 125%);
+  /* Keeps focused controls clear of the sticky top bar */
+  scroll-padding-top: 6rem;
+}
+
+/* Home: its sections scroll smoothly, and on big screens settle one per screen */
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.chapter) {
+    scroll-behavior: smooth;
+  }
+
+  @media (min-width: 62rem) and (min-height: 44rem) {
+    html:has(.chapter) {
+      scroll-snap-type: y proximity;
+    }
+  }
+}
+
+/* The result step also sticks its total and main action under the top bar */
+html:has(.result-head) {
+  scroll-padding-top: 10rem;
 }
 
 body {
@@ -81,6 +101,52 @@ h1[tabindex='-1']:focus {
   clip-path: inset(50%);
   white-space: nowrap;
   border: 0;
+}
+
+/*
+ * Scroll-driven animations of the top bar and the home, used in app.css. They are global because in minified builds
+ * Angular renames a component's keyframes but misses their use inside @supports.
+ */
+@keyframes topbar-compact {
+  to {
+    padding-block: 0.75rem;
+    /* Takes the space the bar gives up, so that the page below doesn't move */
+    margin-bottom: 1.5rem;
+    box-shadow: 0 1px 0 var(--rule);
+  }
+}
+
+@keyframes reading-line {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes chapter-in {
+  from {
+    opacity: 0;
+    transform: translateY(3rem);
+  }
+}
+
+@keyframes chapter-out {
+  to {
+    opacity: 0;
+    transform: translateY(4rem) scale(0.96);
+  }
+}
+
+/* The same movement as chapter-out, without the fade */
+@keyframes chapter-out-solid {
+  to {
+    transform: translateY(4rem) scale(0.96);
+  }
+}
+
+@keyframes chapter-mark {
+  from {
+    transform: rotate(-1deg) scaleX(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

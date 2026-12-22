@@ -1,7 +1,8 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet, isPlatformBrowser } from '@angular/common';
 import {
   Component,
   Injector,
+  PLATFORM_ID,
   WritableSignal,
   afterNextRender,
   computed,
@@ -49,6 +50,41 @@ type Tool = 'convert' | 'compare' | 'split' | 'year';
 type Theme = 'light' | 'dark';
 type FileSlot = 'convert' | 'compareNew' | 'compareExisting' | 'split' | 'year';
 
+/** Browser UI colour around the page: --paper in styles.css, also set in index.html. */
+const THEME_COLORS: Record<Theme, string> = { light: '#f2f2ee', dark: '#10122a' };
+
+/** Phase that Angular gives to the events it replays after hydration. */
+const REPLAYED_EVENT = 101;
+
+/** localStorage key, also read by an inline script of index.html. */
+const THEME_KEY = 'theme';
+
+/** Saved theme, or null if there is none or the browser blocks site data. */
+function readSavedTheme(): string | null {
+  try {
+    return localStorage.getItem(THEME_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Saves the theme, or forgets it with null. Without site data it just lasts for this visit. */
+function saveTheme(theme: Theme | null): void {
+  try {
+    if (theme === null) {
+      localStorage.removeItem(THEME_KEY);
+    } else {
+      localStorage.setItem(THEME_KEY, theme);
+    }
+  } catch {
+    // Nothing to do: the choice still applies to the open page
+  }
+}
+
+function toTheme(value: string | null): Theme | null {
+  return value === 'light' || value === 'dark' ? value : null;
+}
+
 function toOutput(name: string, data: CsvData): OutputFile {
   return { name, csv: toCsv(data), count: data.rows.length };
 }
@@ -87,8 +123,38 @@ const PEN_CIRCLES = [
 export class App {
   private readonly translate = inject(TranslateService);
   private readonly injector = inject(Injector);
+  private readonly document = inject(DOCUMENT);
+  /** False while the home screen is prerendered at build time, without browser APIs. */
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
 
   protected readonly tools: Tool[] = ['convert', 'compare', 'split', 'year'];
+  /** Languages with their own page: English at the root, Spanish in es/ (relative to <base>). */
+  protected readonly languages: { code: AppLanguage; path: string }[] = [
+    { code: 'es', path: 'es/' },
+    { code: 'en', path: './' },
+  ];
+
+  /** Address of the open page, for the links to its own sections: <base> points to the root. */
+  protected readonly pagePath = computed(
+    () => this.languages.find((l) => l.code === this.lang())!.path,
+  );
+
+  /** Items of the guide below the tools; their texts are `guide.*` in the translations. */
+  protected readonly guideSteps = [
+    'https://app.thestorygraph.com/user-export',
+    null,
+    null,
+    'https://www.goodreads.com/review/import',
+  ];
+  protected readonly guideFields = [0, 1, 2, 3, 4];
+  protected readonly guideQuestions = [
+    null,
+    null,
+    null,
+    null,
+    'https://github.com/rinsdoc/storygraph_to_goodreads',
+  ];
+
   protected readonly stepIndexes = Array.from({ length: STEP_COUNT }, (_, i) => i);
 
   private readonly penTurn = signal(0);
@@ -99,8 +165,11 @@ export class App {
   protected readonly step = signal(0);
   protected readonly error = signal<AppError | null>(null);
 
-  protected readonly theme = signal<Theme>(App.initialTheme());
-  protected readonly lang = signal<AppLanguage>(App.initialLang());
+  private readonly systemTheme = signal<Theme>('light');
+  /** Theme picked against the system's, or null to follow the system. */
+  private readonly themeOverride = signal<Theme | null>(null);
+  protected readonly theme = computed(() => this.themeOverride() ?? this.systemTheme());
+  protected readonly lang = signal<AppLanguage>(this.langFromUrl());
 
   /** File slot asked for on the current step, or null if the step has no file picker. */
   protected readonly pickerSlot = computed<FileSlot | null>(() => {
@@ -210,38 +279,115 @@ export class App {
       this.translate.setTranslation(lang, translations as TranslationObject);
     }
 
-    effect(() => {
-      const theme = this.theme();
-      document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('theme', theme);
-    });
+    if (this.isBrowser) {
+      this.followTheme();
+      // Back and forward can cross a language switch, since the section links add to the history
+      addEventListener('popstate', () => this.lang.set(this.langFromUrl()));
+    }
 
     effect(() => {
       const lang = this.lang();
       this.translate.use(lang);
-      document.documentElement.lang = lang;
-      localStorage.setItem('lang', lang);
+      this.document.documentElement.lang = lang;
+      this.updateMetadata(lang);
+    });
+
+    // Declared after the language effect, so the title is already in the new language
+    effect(() => {
+      this.lang();
+      const tool = this.tool();
+      this.document.title = tool
+        ? this.translate.instant('meta.stepTitle', {
+            step: this.translate.instant(`${tool}.steps.${this.step()}.short`),
+            tool: this.translate.instant(`tools.${tool}.label`),
+          })
+        : this.translate.instant('meta.homeTitle');
     });
   }
 
-  private static initialTheme(): Theme {
-    const stored = localStorage.getItem('theme');
-    if (stored === 'light' || stored === 'dark') {
-      return stored;
-    }
-    return matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  /**
+   * Keeps the page in the system theme, or in the one picked here. The choice goes in
+   * <meta name="color-scheme">, which styles.css turns into the CSS color-scheme.
+   */
+  private followTheme(): void {
+    const systemDark = matchMedia('(prefers-color-scheme: dark)');
+    this.systemTheme.set(systemDark.matches ? 'dark' : 'light');
+    systemDark.addEventListener('change', (e) =>
+      this.systemTheme.set(e.matches ? 'dark' : 'light'),
+    );
+
+    this.themeOverride.set(toTheme(readSavedTheme()));
+    // Changed from another tab; a null key means that all site data was cleared
+    addEventListener('storage', (e) => {
+      if (e.key === THEME_KEY || e.key === null) {
+        this.themeOverride.set(toTheme(e.newValue));
+      }
+    });
+
+    effect(() => {
+      const override = this.themeOverride();
+      this.setMeta('meta[name="color-scheme"]', override ?? 'light dark');
+      for (const theme of ['light', 'dark'] as const) {
+        this.setMeta(
+          `meta[name="theme-color"][media*="${theme}"]`,
+          THEME_COLORS[override ?? theme],
+        );
+      }
+    });
   }
 
-  private static initialLang(): AppLanguage {
-    const stored = localStorage.getItem('lang');
-    if (stored && Object.hasOwn(TRANSLATIONS, stored)) {
-      return stored as AppLanguage;
-    }
-    return navigator.language.toLowerCase().startsWith('es') ? 'es' : 'en';
+  private setMeta(selector: string, content: string): void {
+    this.document.querySelector(selector)?.setAttribute('content', content);
   }
 
+  /** Search and link-preview metadata of the page in `lang`; index.html carries the English one. */
+  private updateMetadata(lang: AppLanguage): void {
+    const pageUrl = (code: AppLanguage) =>
+      this.document
+        .querySelector(`link[rel="alternate"][hreflang="${code}"]`)
+        ?.getAttribute('href') ?? '';
+    const url = pageUrl(lang);
+    const image = lang === 'en' ? 'og-image.png' : `og-image-${lang}.png`;
+    const text = (key: string): string => this.translate.instant(`meta.${key}`);
+
+    this.document.querySelector('link[rel="canonical"]')?.setAttribute('href', url);
+    this.setMeta('meta[name="description"]', text('description'));
+    this.setMeta('meta[property="og:title"]', text('shareTitle'));
+    this.setMeta('meta[property="og:description"]', text('shareDescription'));
+    this.setMeta('meta[property="og:url"]', url);
+    this.setMeta('meta[property="og:locale"]', lang === 'es' ? 'es_ES' : 'en_US');
+    this.setMeta('meta[property="og:image"]', pageUrl('en') + image);
+    this.setMeta('meta[property="og:image:alt"]', text('shareImageAlt'));
+  }
+
+  /** The address decides the language; index.html sends Spanish readers from the root to es/. */
+  private langFromUrl(): AppLanguage {
+    return /\/es\/?$/.test(this.document.location.pathname) ? 'es' : 'en';
+  }
+
+  /**
+   * The language links are real pages, but a plain click switches in place: loading
+   * the other page would lose the chosen files. index.html saves the choice.
+   */
+  protected switchLanguage(event: MouseEvent, lang: AppLanguage): void {
+    // A click made before the app started: the browser is already following the link
+    if (event.eventPhase === REPLAYED_EVENT) {
+      return;
+    }
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      return;
+    }
+    event.preventDefault();
+    this.lang.set(lang);
+    history.replaceState(history.state, '', (event.currentTarget as HTMLAnchorElement).href);
+  }
+
+  /** Switches to the theme not shown now; going back to the system's stops overriding it. */
   protected toggleTheme(): void {
-    this.theme.set(this.theme() === 'dark' ? 'light' : 'dark');
+    const target: Theme = this.theme() === 'dark' ? 'light' : 'dark';
+    const override = target === this.systemTheme() ? null : target;
+    this.themeOverride.set(override);
+    saveTheme(override);
   }
 
   protected openTool(tool: Tool): void {
@@ -274,11 +420,14 @@ export class App {
   /**
    * Each screen replaces the one with the focused control, so focus would fall
    * back to <body>. Moving it to the new heading keeps keyboard users in place
-   * and makes screen readers announce the new step.
+   * and makes screen readers announce the new step. The new screen starts at the top.
    */
   private focusHeading(): void {
     afterNextRender(
-      () => document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true }),
+      () => {
+        document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
+        scrollTo({ top: 0, behavior: 'instant' });
+      },
       { injector: this.injector },
     );
   }

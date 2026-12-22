@@ -1,9 +1,88 @@
 {
+  "meta": {
+    "homeTitle": "Pasar de StoryGraph a Goodreads – Conversor CSV gratis",
+    "stepTitle": "{{step}} · {{tool}} | StoryGraph → Goodreads",
+    "description": "Pasa tu biblioteca de StoryGraph a Goodreads. Convierte tu exportación CSV en un archivo que Goodreads puede importar: gratis y sin salir del navegador.",
+    "shareTitle": "Conversor de StoryGraph a Goodreads",
+    "shareDescription": "Convierte tu exportación de StoryGraph en un archivo que Goodreads puede importar. Gratis, sin cuenta y sin que nada salga de tu ordenador.",
+    "shareImageAlt": "Lleva tu biblioteca de StoryGraph a Goodreads. Herramientas: Convertir, Comparar, Dividir, Por año."
+  },
   "home": {
     "titleBefore": "Lleva",
     "titleMark": "tu biblioteca",
     "titleAfter": "de StoryGraph a Goodreads.",
     "subtitle": "Convierte, compara y divide tus exportaciones CSV sin salir del navegador."
+  },
+  "guide": {
+    "cue": "Mira cómo funciona",
+    "howTitle": "Cómo pasar de StoryGraph a Goodreads",
+    "how": {
+      "0": {
+        "title": "Exporta tu biblioteca de StoryGraph.",
+        "text": "En tu cuenta de StoryGraph, abre Manage Data y descarga la exportación CSV.",
+        "link": "Abrir Manage Data"
+      },
+      "1": {
+        "title": "Convierte el CSV aquí.",
+        "text": "Elige Convertir, carga el archivo y decide si quieres uno o varios, y si mantienes las medias estrellas."
+      },
+      "2": {
+        "title": "Descarga el resultado.",
+        "text": "Obtienes un CSV en el formato de importación de Goodreads, o partes numeradas si pediste varios archivos."
+      },
+      "3": {
+        "title": "Impórtalo en Goodreads.",
+        "text": "Sube el archivo en la página de importación de Goodreads y tus libros aparecerán en tus estanterías.",
+        "link": "Abrir la importación de Goodreads"
+      }
+    },
+    "whatTitle": "Qué se convierte",
+    "what": {
+      "0": {
+        "title": "Estanterías",
+        "text": "Los leídos y los que estás leyendo se quedan como están; el resto pasa a pendientes."
+      },
+      "1": {
+        "title": "Valoraciones",
+        "text": "Se mantienen las medias estrellas y los cuartos, o se redondean hacia abajo a estrellas enteras si lo prefieres."
+      },
+      "2": {
+        "title": "Fechas",
+        "text": "Cuándo añadiste cada libro y cuándo lo leíste por última vez."
+      },
+      "3": {
+        "title": "Datos del libro",
+        "text": "Título, autores, ISBN y formato."
+      },
+      "4": {
+        "title": "Tus notas",
+        "text": "Reseñas, número de lecturas y ejemplares que tienes."
+      }
+    },
+    "faqTitle": "Preguntas",
+    "faq": {
+      "0": {
+        "title": "¿Se suben mis archivos a algún sitio?",
+        "text": "No. Tu propio navegador los abre, los convierte y los guarda. No hay servidor detrás de la app, ni cuenta, ni seguimiento."
+      },
+      "1": {
+        "title": "¿Cómo evito duplicados si vuelvo a importar?",
+        "text": "Usa Comparar con tu nueva exportación de StoryGraph y tu exportación actual de Goodreads. Obtienes solo los libros que aún no tienes, listos para convertir."
+      },
+      "2": {
+        "title": "¿Y si a Goodreads se le atraganta un archivo grande?",
+        "text": "Divídelo e importa las partes una a una: elige varios archivos más pequeños en Convertir, o usa Dividir con un CSV que ya tengas."
+      },
+      "3": {
+        "title": "¿Por qué algunos libros leídos llevan la fecha de hoy?",
+        "text": "StoryGraph no tenía su fecha de lectura, así que se usa el día de la conversión. Después puedes cambiarla en Goodreads."
+      },
+      "4": {
+        "title": "¿Es una herramienta oficial de StoryGraph o Goodreads?",
+        "text": "No. Es un proyecto independiente y gratuito, y su código es público.",
+        "link": "Ver el código en GitHub"
+      }
+    }
   },
   "toolbar": {
     "dark": "Oscuro",
@@ -42,6 +121,7 @@
     "books": "libros",
     "booksPerFile": "Libros por archivo",
     "chooseFile": "Elegir archivo",
+    "newTab": "se abre en una pestaña nueva",
     "changeFile": "cambiar",
     "download": "Descargar",
     "downloadAll": "Descargar todos",

@@ -12,24 +12,17 @@
       {{ (theme() === 'dark' ? 'toolbar.light' : 'toolbar.dark') | translate }}
     </button>
     <div class="langs" role="group" [attr.aria-label]="'toolbar.language' | translate">
-      <button
-        type="button"
-        class="pref"
-        [class.current]="lang() === 'es'"
-        [attr.aria-pressed]="lang() === 'es'"
-        (click)="lang.set('es')"
-      >
-        ES
-      </button>
-      <button
-        type="button"
-        class="pref"
-        [class.current]="lang() === 'en'"
-        [attr.aria-pressed]="lang() === 'en'"
-        (click)="lang.set('en')"
-      >
-        EN
-      </button>
+      @for (l of languages; track l.code) {
+        <a
+          class="pref"
+          [href]="l.path"
+          [attr.hreflang]="l.code"
+          [class.current]="lang() === l.code"
+          [attr.aria-current]="lang() === l.code ? 'true' : null"
+          (click)="switchLanguage($event, l.code)"
+          >{{ l.code.toUpperCase() }}</a
+        >
+      }
     </div>
   </div>
 </header>
@@ -46,7 +39,8 @@
           <span aria-current="page">{{ 'tools.' + t + '.label' | translate }}</span>
         </nav>
         <!-- Finished steps are crossed out in pen, the current one is highlighted -->
-        <ol class="step-index" [attr.aria-label]="'nav.steps' | translate">
+        <!-- role="list": Safari drops the semantics of lists styled with list-style: none -->
+        <ol class="step-index" role="list" [attr.aria-label]="'nav.steps' | translate">
           @for (i of stepIndexes; track i) {
             <li [attr.aria-current]="i === step() ? 'step' : null">
               @if (i < step()) {
@@ -90,7 +84,7 @@
               <h1 class="step-title" tabindex="-1">
                 {{ t + '.steps.' + step() + '.title' | translate }}
               </h1>
-              <aside class="margin-note">
+              <div class="margin-note">
                 <svg class="arrow" viewBox="0 0 120 60" aria-hidden="true">
                   <path pathLength="1" d="M116 8 C 90 30, 50 44, 8 40 M18 32 L 7 40 L 19 47" />
                 </svg>
@@ -98,7 +92,7 @@
                 @if (step() === 0) {
                   <p class="quiet">{{ 'common.privacyNote' | translate }}</p>
                 }
-              </aside>
+              </div>
             }
 
             <div class="step-main">
@@ -107,12 +101,19 @@
                 <div class="result-head">
                   <div class="result-row">
                     <div class="result-title">
-                      <p class="figure">
-                        <span class="marker underline">{{ resultCount() }}</span>
-                      </p>
+                      <!-- The count is part of the heading, so it is announced with it -->
+                      <h1 tabindex="-1">
+                        <span class="figure"
+                          ><span class="marker underline">{{ resultCount() }}</span></span
+                        >&ngsp;<span class="result-label">{{
+                          (t === 'convert' || t === 'compare'
+                            ? t + '.steps.2.title'
+                            : 'common.filesGenerated'
+                          ) | translate
+                        }}</span>
+                      </h1>
                       @switch (t) {
                         @case ('convert') {
-                          <h1 tabindex="-1">{{ 'convert.steps.2.title' | translate }}</h1>
                           <p class="lead breakdown">
                             @for (
                               entry of convertCounts() ?? [];
@@ -121,17 +122,13 @@
                             ) {
                               <span>{{ entry[1] }} {{ 'shelves.' + entry[0] | translate }}</span>
                               @if (!last) {
-                                <span class="sep">·</span>
+                                <span class="sep" aria-hidden="true">·</span>
                               }
                             }
                           </p>
                         }
                         @case ('compare') {
-                          <h1 tabindex="-1">{{ 'compare.steps.2.title' | translate }}</h1>
                           <p class="lead">{{ 'compare.steps.2.text' | translate }}</p>
-                        }
-                        @default {
-                          <h1 tabindex="-1">{{ 'common.filesGenerated' | translate }}</h1>
                         }
                       }
                     </div>
@@ -316,12 +313,17 @@
               }
 
               @if (step() === 2) {
-                <ul class="files">
+                <ul class="files" role="list">
                   @for (f of outputs(); track f.name) {
                     <li>
                       <span class="file-name">{{ f.name }}</span>
                       <span class="file-count">{{ f.count }} {{ 'common.books' | translate }}</span>
-                      <button type="button" class="link" (click)="download(f)">
+                      <button
+                        type="button"
+                        class="link"
+                        [attr.aria-label]="('common.download' | translate) + ' ' + f.name"
+                        (click)="download(f)"
+                      >
                         {{ 'common.download' | translate }}
                       </button>
                     </li>
@@ -331,7 +333,8 @@
                   <p class="note">
                     {{ 'convert.notePrefix' | translate }}
                     <a href="https://www.goodreads.com/review/import" target="_blank" rel="noopener"
-                      >goodreads.com/review/import</a
+                      >goodreads.com/review/import<span aria-hidden="true">&nbsp;↗</span
+                      ><span class="visually-hidden"> ({{ 'common.newTab' | translate }})</span></a
                     >.
                   </p>
                 }
@@ -358,7 +361,7 @@
         </h1>
         <p class="lead">{{ 'home.subtitle' | translate }}</p>
       </div>
-      <ol class="tools">
+      <ol class="tools" role="list">
         @for (t of tools; track t; let i = $index) {
           <li [style.--i]="i">
             <button type="button" (click)="openTool(t)">
@@ -369,11 +372,91 @@
           </li>
         }
       </ol>
+      <ng-container *ngTemplateOutlet="cue; context: { id: 'how', label: 'guide.cue' }" />
+    </section>
+
+    <!-- Each section fills the window like a page of a book, and names the next one at its foot -->
+    <section class="chapter" id="how">
+      <h2>{{ 'guide.howTitle' | translate }}</h2>
+      <ol class="rows" role="list">
+        @for (url of guideSteps; track $index) {
+          <li>
+            <span class="row-num" aria-hidden="true">{{ $index + 1 }}</span>
+            <div>
+              <h3>{{ 'guide.how.' + $index + '.title' | translate }}</h3>
+              <p>
+                {{ 'guide.how.' + $index + '.text' | translate }}
+                @if (url) {
+                  <ng-container
+                    *ngTemplateOutlet="
+                      guideLink;
+                      context: { url, label: 'guide.how.' + $index + '.link' }
+                    "
+                  />
+                }
+              </p>
+            </div>
+          </li>
+        }
+      </ol>
+      <ng-container *ngTemplateOutlet="cue; context: { id: 'what', label: 'guide.whatTitle' }" />
+    </section>
+
+    <section class="chapter" id="what">
+      <h2>{{ 'guide.whatTitle' | translate }}</h2>
+      <dl class="rows">
+        @for (i of guideFields; track i) {
+          <div class="pair">
+            <dt>{{ 'guide.what.' + i + '.title' | translate }}</dt>
+            <dd>{{ 'guide.what.' + i + '.text' | translate }}</dd>
+          </div>
+        }
+      </dl>
+      <ng-container *ngTemplateOutlet="cue; context: { id: 'faq', label: 'guide.faqTitle' }" />
+    </section>
+
+    <section class="chapter" id="faq">
+      <h2>{{ 'guide.faqTitle' | translate }}</h2>
+      <div class="rows">
+        @for (url of guideQuestions; track $index) {
+          <div>
+            <h3>{{ 'guide.faq.' + $index + '.title' | translate }}</h3>
+            <p>
+              {{ 'guide.faq.' + $index + '.text' | translate }}
+              @if (url) {
+                <ng-container
+                  *ngTemplateOutlet="
+                    guideLink;
+                    context: { url, label: 'guide.faq.' + $index + '.link' }
+                  "
+                />
+              }
+            </p>
+          </div>
+        }
+      </div>
     </section>
   }
 </main>
 
 <footer class="footer">{{ 'footer.privacy' | translate }}</footer>
+
+<!-- Handwritten note at the foot of a screen: there is more below, and this is what it is -->
+<ng-template #cue let-id="id" let-label="label">
+  <a class="cue" [href]="pagePath() + '#' + id">
+    <span>{{ label | translate }}</span>
+    <svg viewBox="0 0 24 44" aria-hidden="true">
+      <path pathLength="1" d="M13 2 C 8 14, 16 24, 12 41 M4 32 L 12 42 L 20 31" />
+    </svg>
+  </a>
+</ng-template>
+
+<ng-template #guideLink let-url="url" let-label="label">
+  <a class="guide-link" [href]="url" target="_blank" rel="noopener"
+    >{{ label | translate }}<span aria-hidden="true">&nbsp;↗</span
+    ><span class="visually-hidden"> ({{ 'common.newTab' | translate }})</span></a
+  >
+</ng-template>
 
 <ng-template #penCircle>
   <svg class="circle" viewBox="0 0 320 70" preserveAspectRatio="none" aria-hidden="true">
